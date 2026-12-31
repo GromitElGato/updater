@@ -32,8 +32,9 @@ li small{display:block;font-size:13px;color:var(--mut)}progress{width:100%;heigh
 <h1>UPDATER</h1>
 <section id="setup" hidden><p>Plak hier eenmalig je GitHub-sleutel.</p><input id="key" type="password" autocomplete="off"><button class="go" id="save">Sleutel bewaren</button></section>
 <section id="pick" hidden>
- <div id="apps"><button data-r="BudgetBook">BudgetBook</button><button data-r="Weekmenu">Weekmenu</button><button data-r="w-sync">W-Sync</button><button data-r="updater">UPDATER</button></div>
  <label class="file" id="drop"><span id="fname">Kies je zipbestand</span><small id="finfo">Uit je downloads</small><input id="file" type="file" accept=".zip,application/zip" hidden></label>
+ <p id="kop" hidden></p>
+ <div id="apps"><button data-r="BudgetBook">BudgetBook</button><button data-r="Weekmenu">Weekmenu</button><button data-r="w-sync">W-Sync</button><button data-r="updater">UPDATER</button></div>
  <div id="warn" role="alert" hidden><p id="wtext"></p><button id="switch"></button></div>
  <div class="bottom"><button class="go" id="go" disabled></button></div></section>
 <section id="run" hidden aria-live="polite"><h2 id="title"></h2><p id="sub"></p>
@@ -42,32 +43,37 @@ li small{display:block;font-size:13px;color:var(--mut)}progress{width:100%;heigh
  <div class="bottom"><button class="go" id="open">App openen</button><button class="plain" id="log">Details op GitHub</button><button class="plain" id="again">Nieuwe update</button></div></section>
 <script>
 const $=id=>document.getElementById(id),K='updateKey',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'UPDATER'};
-let file=null,files=null,warn=null,busy=false,chk=0,timer=0,app=localStorage.getItem('updateApp')||'BudgetBook',job=null,run=0;
+let file=null,files=null,warn=null,busy=false,chk=0,timer=0,app=null,job=null,run=0;
 const show=id=>['setup','pick','run'].forEach(s=>$(s).hidden=s!==id);
-const draw=()=>{for(const b of $('apps').children){const on=b.dataset.r===app;b.className=on?'on':'';b.setAttribute('aria-pressed',on)}
+const draw=()=>{$('apps').hidden=$('kop').hidden=!file||busy;$('kop').textContent=app?'Gaat naar (tik om te wijzigen):':'Niet herkend, kies zelf de app:';
+  for(const b of $('apps').children){const on=b.dataset.r===app;b.className=on?'on':'';b.setAttribute('aria-pressed',on)}
   $('drop').className='file'+(file?' on':'');$('fname').textContent=file?file.name:'Kies je zipbestand';
   $('finfo').textContent=file?Math.max(1,Math.round(file.size/1024))+' kB, tik om te wisselen':'Uit je downloads';
   $('warn').hidden=!warn;if(warn){$('wtext').textContent=warn.text;$('switch').hidden=!warn.to;$('switch').textContent=warn.to?'Kies '+NAMES[warn.to]:''}
-  $('go').disabled=!file||busy||!!(warn&&warn.block);$('go').textContent=!file?'Kies eerst een zip':busy?'Zip controleren…':(warn?'Toch uploaden naar ':'Uploaden naar ')+NAMES[app]};
-const kies=r=>{app=r;localStorage.setItem('updateApp',r);check()};
-const pick=f=>{file=f||null;const m=f&&Object.keys(NAMES).find(r=>f.name.toLowerCase().startsWith(r.toLowerCase()));files=null;if(m)kies(m);else check()};
+  $('go').disabled=!file||!app||busy||!!(warn&&warn.block);$('go').textContent=!file?'Kies eerst een zip':busy?'Zip controleren…':!app?'Kies eerst een app':(warn?'Toch uploaden naar ':'Uploaden naar ')+NAMES[app]};
+const kies=r=>{app=r;check()};
+const pick=f=>{file=f||null;files=null;app=null;check(true)};
 const home=()=>{run++;job=null;localStorage.removeItem(J);pick(null);$('file').value='';clearInterval(timer);show(localStorage.getItem(K)?'pick':'setup')};
 /* denkt UPDATER dat de zip bij een andere app hoort? Kijkt naar titel, bestandsnaam en bestanden */
 const tekst=b=>new TextDecoder().decode(b),info={};
 const repo=r=>info[r]||(info[r]=(async()=>{const t=await api(r+'/git/trees/main?recursive=1'),c=await api(r+'/contents/index.html');
   return{paden:new Set(t.tree.map(x=>x.path)),titel:titel(tekst(Uint8Array.from(atob(c.content.replace(/\s/g,'')),x=>x.charCodeAt(0))))}})().catch(()=>{delete info[r];return null}));
-async function check(){
-  const id=++chk,f=file,r=app;warn=null;busy=!!f;draw();if(!f)return;
+async function check(auto){
+  const id=++chk,f=file;let r=app;warn=null;busy=!!f;draw();if(!f)return;
   let w=null;
   try{
     const list=files||await unzip(f);if(id!==chk)return;files=list;
     const all=Object.keys(NAMES),data=await Promise.all(all.map(repo));
     const idx=list.find(x=>x.name==='index.html'),t=idx?titel(tekst(idx.data)):'';
     const voor=all.find(a=>f.name.toLowerCase().startsWith(a.toLowerCase()));
-    const score=data.map(d=>d?list.filter(x=>d.paden.has(x.name)).length:0),mij=all.indexOf(r),top=Math.max(...score);
+    const score=data.map(d=>d?list.filter(x=>d.paden.has(x.name)).length:0),top=Math.max(...score);
     const opTitel=t&&all.find((a,i)=>data[i]&&data[i].titel===t);
+    /* zelf kiezen: eerst titel, dan bestandsnaam, dan de enige app met de meeste dezelfde bestanden */
+    if(auto)app=r=opTitel||voor||(top&&score.filter(x=>x===top).length===1?all[score.indexOf(top)]:null);
+    const mij=all.indexOf(r);
     const lijkt=a=>'Deze zip lijkt bij '+NAMES[a]+' te horen, niet bij '+NAMES[r]+'.';
-    if(t&&data[mij]&&data[mij].titel&&data[mij].titel!==t)w={block:true,to:opTitel,text:opTitel?lijkt(opTitel):'De pagina in deze zip hoort niet bij '+NAMES[r]+'.'};
+    if(!r)w=null;
+    else if(t&&data[mij]&&data[mij].titel&&data[mij].titel!==t)w={block:true,to:opTitel,text:opTitel?lijkt(opTitel):'De pagina in deze zip hoort niet bij '+NAMES[r]+'.'};
     else if(voor&&voor!==r)w={to:voor,text:lijkt(voor)};
     else if(!opTitel&&data[mij]&&score[mij]<top){const a=all[score.indexOf(top)];w={to:a,text:lijkt(a)}}
   }catch(e){w={block:true,text:'De zip kon niet gelezen worden.'}}
