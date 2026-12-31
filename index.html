@@ -18,7 +18,7 @@ button,input{font:inherit;color:inherit;border:0;background:none;width:100%}butt
 svg{display:block;fill:none;stroke:currentColor}
 /* start en bestandsnaam */
 #drop{display:block;cursor:pointer;overflow-wrap:anywhere}#drop.wacht{opacity:.5}
-#drop:not(.on){position:fixed;inset:0;display:grid;place-items:center}#drop.on .plus,#drop:not(.on)>span,#drop:not(.on)>small{display:none}
+#drop:not(.on){position:fixed;--rand:max(calc(28*var(--u)),env(safe-area-inset-top),env(safe-area-inset-bottom));inset:var(--rand) calc(28*var(--u));max-width:calc(460px - 56*var(--u));margin:0 auto;border:max(1.5px,3*var(--u)) solid #fff;border-radius:calc(56*var(--u));display:grid;place-items:center}#drop.on .plus,#drop:not(.on)>span,#drop:not(.on)>small{display:none}
 .plus{width:calc(102*var(--u));height:calc(102*var(--u));background:linear-gradient(#fff 0 0) center/100% max(1.5px,3*var(--u)) no-repeat,linear-gradient(#fff 0 0) center/max(1.5px,3*var(--u)) 100% no-repeat}
 #fname{display:block;font-size:calc(48*var(--u));line-height:1.25;font-weight:500}
 #finfo{display:block;margin-top:calc(12*var(--u));font-size:inherit;color:var(--mut)}
@@ -31,7 +31,7 @@ svg{display:block;fill:none;stroke:currentColor}
 #warn{padding-bottom:calc(32*var(--u));font-size:calc(28*var(--u))}#switch{margin-top:calc(16*var(--u));font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:.25em;min-height:44px}
 #warn:not([hidden])~#apps button{height:calc(92*var(--u))}#warn:not([hidden])~#go{margin-top:calc(40*var(--u))}
 /* bezig: wit vlak stijgt, tekst keert van kleur om */
-#fill{position:fixed;left:0;right:0;bottom:0;height:0;background:#fff;transition:height .9s linear}
+#fill{position:fixed;inset:0;background:#fff;transform:scaleY(0);transform-origin:bottom}
 .midden{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 var(--m);text-align:center;pointer-events:none}
 .om{mix-blend-mode:difference}
 #time{font-size:calc(116*var(--u));line-height:1;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
@@ -40,8 +40,7 @@ svg{display:block;fill:none;stroke:currentColor}
 #title{font-size:calc(48*var(--u));line-height:1.25;font-weight:500}#sub{margin-top:calc(12*var(--u));color:var(--mut)}
 #run .bottom{position:relative}#log{color:#fff}
 /* sleutel */
-#key{margin-top:calc(40*var(--u));height:calc(112*var(--u));border-bottom:1px solid var(--line);border-radius:0;font-size:max(16px,32*var(--u))}
-@media(prefers-reduced-motion:reduce){#fill{transition:none}}</style></head><body>
+#key{margin-top:calc(40*var(--u));height:calc(112*var(--u));border-bottom:1px solid var(--line);border-radius:0;font-size:max(16px,32*var(--u))}</style></head><body>
 <section id="setup" hidden><p>Plak hier eenmalig je GitHub-sleutel.</p><input id="key" type="password" autocomplete="off" aria-label="GitHub-sleutel"><div class="bottom"><button class="pil" id="save">Sleutel bewaren</button></div></section>
 <section id="pick" hidden>
  <label id="drop" aria-label="Kies je zipbestand"><i class="plus"></i><span id="fname"></span><small id="finfo"></small><input id="file" type="file" accept=".zip,application/zip" hidden></label>
@@ -56,7 +55,7 @@ svg{display:block;fill:none;stroke:currentColor}
  <div class="midden" id="error" role="alert"><h2 id="title"></h2><p id="sub"></p></div>
  <div class="bottom"><button class="stil om" id="log">Details</button><button class="pil" id="again">Vernieuwen</button></div></section>
 <script>
-const $=id=>document.getElementById(id),K='updateKey',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'UPDATER'};
+const $=id=>document.getElementById(id),K='updateKey',D='updateDuur',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'UPDATER'};
 let file=null,files=null,warn=null,busy=false,chk=0,timer=0,app=null,job=null,run=0;
 const show=id=>['setup','pick','run'].forEach(s=>$(s).hidden=s!==id);
 const draw=()=>{$('apps').hidden=$('go').hidden=!file;
@@ -93,16 +92,17 @@ async function check(auto){
   }catch(e){w={block:true,text:'De zip kon niet gelezen worden.'}}
   if(id!==chk)return;warn=w;busy=false;draw()}
 /* step: welke stap loopt (0-2), 3 = klaar; fout: tekst als die stap mislukte */
-const vul=p=>$('fill').style.height=p+'%';
 const status=(step,title,sub,fout)=>{show('run');const klaar=step===3&&!fout,uit=klaar||!!fout;
+  if(klaar&&job&&job.sha)localStorage.setItem(D,Date.now()-job.t0);
   if(uit){localStorage.removeItem(J);clearInterval(timer)}
   $('stand').textContent=title+'. '+(fout||sub);$('title').textContent=title;$('sub').textContent=fout||'';
   $('fill').hidden=$('clock').hidden=uit;$('done').hidden=!klaar;$('error').hidden=!fout;
-  $('again').hidden=!uit;$('log').hidden=step<2||klaar;$('log').className=fout?'stil':'stil om';
-  if(step===0)vul(4);if(step===1&&!uit)vul(10)};
-/* klok vanaf de druk op de knop */
-const klok=()=>{clearInterval(timer);const tik=()=>{const s=Math.round((Date.now()-job.t0)/1000);$('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-  if(job.sha)vul(55+40*(1-Math.exp(-(Date.now()-job.t)/40000)))};tik();timer=setInterval(tik,1000)};
+  $('again').hidden=!uit;$('log').hidden=step<2||klaar;$('log').className=fout?'stil':'stil om'};
+/* klok vanaf de druk op de knop; het witte vlak stijgt in één gelijkmatige beweging
+   over de duur van de vorige geslaagde update (eerste keer: 1 minuut) */
+let golf=null;
+const klok=()=>{clearInterval(timer);if(golf)golf.cancel();
+  golf=$('fill').animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:Math.max(5000,+localStorage.getItem(D)||60000),fill:'forwards'});golf.currentTime=Date.now()-job.t0;const tik=()=>{const s=Math.round((Date.now()-job.t0)/1000);$('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};tik();timer=setInterval(tik,1000)};
 const api=async path=>{const r=await fetch('https://api.github.com/repos/gromitelgato/'+path,{cache:'no-store',headers:{Authorization:'Bearer '+localStorage.getItem(K)}});if(!r.ok)throw new Error(r.status);return r.json()};
 const reden=s=>s===401&&!localStorage.removeItem(K)?'De sleutel is ongeldig of verlopen.':s===403||s===404?'De sleutel heeft geen schrijfrechten op dit project.':s?'GitHub gaf fout '+s+'.':'Geen verbinding.';
 const gh=async(p,body,method)=>{const r=await fetch('https://api.github.com/repos/gromitelgato/'+p,{method:method||(body?'POST':'GET'),cache:'no-store',headers:{Authorization:'Bearer '+localStorage.getItem(K)},body:body&&JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()};
@@ -121,7 +121,7 @@ async function send(){
     const list=files||await unzip(file);if(!list.length)throw new Error('zip');
     status(1,n+' bijwerken','Houd UPDATER open.');
     const head=(await gh(r+'/git/ref/heads/main')).object.sha,base=(await gh(r+'/git/commits/'+head)).tree.sha;
-    const tree=[];for(const x of list){tree.push({path:x.name,mode:'100644',type:'blob',sha:(await gh(r+'/git/blobs',{content:b64(x.data),encoding:'base64'})).sha});x.data=null;if(id===run){vul(10+45*tree.length/list.length)}}
+    const tree=[];for(const x of list){tree.push({path:x.name,mode:'100644',type:'blob',sha:(await gh(r+'/git/blobs',{content:b64(x.data),encoding:'base64'})).sha});x.data=null;if(id===run){}}
     const t=(await gh(r+'/git/trees',{base_tree:base,tree})).sha;
     files=null;
     if(t===base)return status(3,n+' was al bijgewerkt','Deze zip bevat niets nieuws.');
