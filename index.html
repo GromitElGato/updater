@@ -31,14 +31,14 @@ li.fail i{background:var(--no);border-color:var(--no);color:var(--bg)}li.fail i:
 <h1>UPDATER</h1>
 <section id="setup" hidden><p>Plak hier eenmalig je GitHub-sleutel.</p><input id="key" type="password" autocomplete="off"><button class="go" id="save">Sleutel bewaren</button></section>
 <section id="pick" hidden>
- <div id="apps"><button data-r="BudgetBook">BudgetBook</button><button data-r="Weekmenu">Weekmenu</button><button data-r="w-sync">W-Sync</button></div>
+ <div id="apps"><button data-r="BudgetBook">BudgetBook</button><button data-r="Weekmenu">Weekmenu</button><button data-r="w-sync">W-Sync</button><button data-r="updater">UPDATER</button></div>
  <label class="file" id="drop"><span id="fname">Kies je zipbestand</span><small id="finfo">Uit je downloads</small><input id="file" type="file" accept=".zip,application/zip" hidden></label>
  <div class="bottom"><button class="go" id="go" disabled></button></div></section>
 <section id="run" hidden aria-live="polite"><h2 id="title"></h2><p id="sub"></p>
  <ol><li><i></i>Versturen<span id="pct"></span></li><li><i></i>Uitpakken</li><li><i></i>Publiceren</li></ol>
  <div class="bottom"><button class="go" id="open">App openen</button><button class="plain" id="log">Details op GitHub</button><button class="plain" id="again">Nieuwe update</button></div></section>
 <script>
-const $=id=>document.getElementById(id),K='updateKey',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync'};
+const $=id=>document.getElementById(id),K='updateKey',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'UPDATER'};
 let file=null,app=localStorage.getItem('updateApp')||'BudgetBook',job=null,run=0;
 const show=id=>['setup','pick','run'].forEach(s=>$(s).hidden=s!==id);
 const draw=()=>{for(const b of $('apps').children){const on=b.dataset.r===app;b.className=on?'on':'';b.setAttribute('aria-pressed',on)}
@@ -59,7 +59,7 @@ async function unzip(f){const b=new Uint8Array(await f.arrayBuffer()),d=new Data
   let p=d.getUint32(e+16,true),out=[];for(let i=d.getUint16(e+10,true);i>0;i--){const m=d.getUint16(p+10,true),len=d.getUint32(p+20,true),n=d.getUint16(p+28,true),o=d.getUint32(p+42,true),name=new TextDecoder().decode(b.subarray(p+46,p+46+n));
     p+=46+n+d.getUint16(p+30,true)+d.getUint16(p+32,true);if(name.endsWith('/'))continue;const at=o+30+d.getUint16(o+26,true)+d.getUint16(o+28,true),raw=b.slice(at,at+len);
     if(m!==0&&m!==8)throw new Error('zip');out.push({name,data:m?new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()):raw})}
-  const top=out[0]&&out[0].name.split('/')[0];if(/^(budgetbook|weekmenu|w-sync)/i.test(top)&&out.every(x=>x.name.startsWith(top+'/')))out.forEach(x=>x.name=x.name.slice(top.length+1));
+  const top=out[0]&&out[0].name.split('/')[0];if(/^(budgetbook|weekmenu|w-sync|updater)/i.test(top)&&out.every(x=>x.name.startsWith(top+'/')))out.forEach(x=>x.name=x.name.slice(top.length+1));
   return out.filter(x=>!/^\.git(hub)?\//.test(x.name))}
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
 const titel=t=>(t.match(/<title>[^<]*/)||[''])[0];
@@ -67,7 +67,7 @@ async function send(){
   if(!/\.zip$/i.test(file.name))return alert('Dit is geen zipbestand.');
   const r=app,n=NAMES[r],id=++run,f=file;job={r};status(0,n+' versturen','Houd UPDATER open.');$('pct').textContent='';
   try{
-    const voor=(f.name.match(/^(budgetbook|weekmenu|w-sync)/i)||[])[0];if(voor&&voor.toLowerCase()!==r.toLowerCase())throw new Error('app');
+    const voor=(f.name.match(/^(budgetbook|weekmenu|w-sync|updater)/i)||[])[0];if(voor&&voor.toLowerCase()!==r.toLowerCase())throw new Error('app');
     const files=await unzip(f);if(!files.length)throw new Error('zip');
     const head=(await gh(r+'/git/ref/heads/main')).object.sha,base=(await gh(r+'/git/commits/'+head)).tree.sha;
     const idx=files.find(x=>x.name==='index.html');
