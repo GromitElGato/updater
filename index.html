@@ -17,7 +17,7 @@ button{cursor:pointer;font-weight:700}
 #apps button::after{content:'';width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}
 #apps button.on{border-color:var(--acc)}#apps button.on::after{border:7px solid var(--acc);background:#fff}
 label.file{display:block;text-align:center;padding:22px 16px;border:2px dashed var(--line);background:none;cursor:pointer;overflow-wrap:anywhere}
-label.file.on{border:2px solid var(--acc);background:var(--card)}label.file:not(.on){flex:1;display:flex;flex-direction:column;justify-content:center;font-size:22px}label.file:active,label.file.wacht{border:2px solid var(--acc);background:var(--card)}label.file:active{transform:scale(.98)}label.file small{display:block;color:var(--mut);font-size:13px}
+label.file.on{border:2px solid var(--acc);background:var(--card)}label.file:not(.on){flex:1;display:grid;place-items:center}label.file:not(.on)::before{content:'';width:96px;height:96px;background:linear-gradient(var(--fg) 0 0) center/100% 20px no-repeat,linear-gradient(var(--fg) 0 0) center/20px 100% no-repeat}label.file:not(.on)>*{display:none}label.file:active,label.file.wacht{border:2px solid var(--acc);background:var(--card)}label.file:active{transform:scale(.98)}label.file small{display:block;color:var(--mut);font-size:13px}
 .go{background:var(--acc);color:#fff;min-height:60px}.go:disabled{background:var(--line);color:var(--mut)}
 .plain{background:none;color:var(--mut)}.bottom{margin-top:auto;display:flex;flex-direction:column;gap:6px}
 ol{list-style:none;margin:8px 0;padding:8px 18px;background:var(--card);border-radius:16px}
@@ -31,7 +31,7 @@ li.fail i{background:var(--no);border-color:var(--no);color:var(--bg)}li.fail i:
 #run .bottom{margin-top:-8px}li small{display:block;font-size:13px;color:var(--mut)}progress{width:100%;height:8px;accent-color:var(--acc)}</style></head><body>
 <section id="setup" hidden><p>Plak hier eenmalig je GitHub-sleutel.</p><input id="key" type="password" autocomplete="off"><button class="go" id="save">Sleutel bewaren</button></section>
 <section id="pick" hidden>
- <label class="file" id="drop"><span id="fname">Kies je zipbestand</span><small id="finfo">Uit je downloads</small><input id="file" type="file" accept=".zip,application/zip" hidden></label>
+ <label class="file" id="drop" aria-label="Kies je zipbestand"><span id="fname"></span><small id="finfo"></small><input id="file" type="file" accept=".zip,application/zip" hidden></label>
  <p id="kop" hidden></p>
  <div id="apps"><button data-r="BudgetBook">BudgetBook</button><button data-r="Weekmenu">Weekmenu</button><button data-r="w-sync">W-Sync</button><button data-r="updater">UPDATER</button></div>
  <div id="warn" role="alert" hidden><p id="wtext"></p><button id="switch"></button></div>
@@ -46,8 +46,8 @@ let file=null,files=null,warn=null,busy=false,chk=0,timer=0,app=null,job=null,ru
 const show=id=>['setup','pick','run'].forEach(s=>$(s).hidden=s!==id);
 const draw=()=>{$('apps').hidden=$('kop').hidden=!file||busy;$('kop').textContent=app?'Gaat naar (tik om te wijzigen):':'Niet herkend, kies zelf de app:';
   for(const b of $('apps').children){const on=b.dataset.r===app;b.className=on?'on':'';b.setAttribute('aria-pressed',on)}
-  $('drop').className='file'+(file?' on':'');$('fname').textContent=file?file.name:'Kies je zipbestand';
-  $('finfo').textContent=file?Math.max(1,Math.round(file.size/1024))+' kB, tik om te wisselen':'Uit je downloads';
+  $('drop').className='file'+(file?' on':'');$('fname').textContent=file?file.name:'';
+  $('finfo').textContent=file?Math.max(1,Math.round(file.size/1024))+' kB, tik om te wisselen':'';
   $('go').parentNode.hidden=!file;$('warn').hidden=!warn;if(warn){$('wtext').textContent=warn.text;$('switch').hidden=!warn.to;$('switch').textContent=warn.to?'Kies '+NAMES[warn.to]:''}
   $('go').disabled=!file||!app||busy||!!(warn&&warn.block);$('go').textContent=busy?'Zip controleren…':!app?'Kies eerst een app':(warn?'Toch uploaden naar ':'Uploaden naar ')+NAMES[app]};
 const kies=r=>{app=r;check()};
@@ -122,7 +122,7 @@ async function follow(){
     await new Promise(k=>setTimeout(k,3000))}}
 $('save').onclick=()=>{const v=$('key').value.trim();if(v){localStorage.setItem(K,v);$('key').value='';show('pick')}};
 for(const b of $('apps').children)b.onclick=()=>kies(b.dataset.r);
-$('file').onclick=()=>{$('drop').classList.add('wacht');$('fname').textContent='Bestanden openen…'};$('file').oncancel=draw;
+$('file').onclick=()=>{$('drop').classList.add('wacht')};$('file').oncancel=draw;
 $('file').onchange=e=>pick(e.target.files[0]);
 $('go').onclick=send;$('switch').onclick=()=>kies(warn.to);$('again').onclick=home;
 $('open').onclick=()=>location.href='https://gromitelgato.github.io/'+job.r+'/';
