@@ -27,31 +27,57 @@ li span{margin-left:auto;font-variant-numeric:tabular-nums}
 li.busy{color:var(--fg)}li.busy i{border-top-color:var(--acc);animation:r .9s linear infinite}
 li.done{color:var(--fg)}li.done i{background:var(--ok);border-color:var(--ok);color:var(--bg)}li.done i::after{content:'✓'}
 li.fail i{background:var(--no);border-color:var(--no);color:var(--bg)}li.fail i::after{content:'✕'}
-@keyframes r{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){li.busy i{animation:none}}@media(prefers-color-scheme:dark){#apps button:not(.on),.plain{border-color:var(--line)}.go:disabled{background:var(--card);color:var(--mut)}}#pick .bottom{margin-top:8px}</style></head><body>
+@keyframes r{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){li.busy i{animation:none}}@media(prefers-color-scheme:dark){#apps button:not(.on),.plain{border-color:var(--line)}.go:disabled{background:var(--card);color:var(--mut)}}#pick .bottom{margin-top:8px}#warn{border:2px solid var(--no);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}#warn p{color:var(--fg)}
+li small{display:block;font-size:13px;color:var(--mut)}progress{width:100%;height:8px;accent-color:var(--acc)}</style></head><body>
 <h1>UPDATER</h1>
 <section id="setup" hidden><p>Plak hier eenmalig je GitHub-sleutel.</p><input id="key" type="password" autocomplete="off"><button class="go" id="save">Sleutel bewaren</button></section>
 <section id="pick" hidden>
  <div id="apps"><button data-r="BudgetBook">BudgetBook</button><button data-r="Weekmenu">Weekmenu</button><button data-r="w-sync">W-Sync</button><button data-r="updater">UPDATER</button></div>
  <label class="file" id="drop"><span id="fname">Kies je zipbestand</span><small id="finfo">Uit je downloads</small><input id="file" type="file" accept=".zip,application/zip" hidden></label>
+ <div id="warn" role="alert" hidden><p id="wtext"></p><button id="switch"></button></div>
  <div class="bottom"><button class="go" id="go" disabled></button></div></section>
 <section id="run" hidden aria-live="polite"><h2 id="title"></h2><p id="sub"></p>
- <ol><li><i></i>Versturen<span id="pct"></span></li><li><i></i>Uitpakken</li><li><i></i>Publiceren</li></ol>
+ <progress id="bar" max="100" value="0"></progress>
+ <ol><li><i></i><div>Uitpakken<small id="nfiles"></small></div></li><li><i></i>Versturen<span id="pct"></span></li><li><i></i><div>Publiceren<small>duurt meestal ongeveer een minuut</small></div><span id="time"></span></li></ol>
  <div class="bottom"><button class="go" id="open">App openen</button><button class="plain" id="log">Details op GitHub</button><button class="plain" id="again">Nieuwe update</button></div></section>
 <script>
 const $=id=>document.getElementById(id),K='updateKey',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'UPDATER'};
-let file=null,app=localStorage.getItem('updateApp')||'BudgetBook',job=null,run=0;
+let file=null,files=null,warn=null,busy=false,chk=0,timer=0,app=localStorage.getItem('updateApp')||'BudgetBook',job=null,run=0;
 const show=id=>['setup','pick','run'].forEach(s=>$(s).hidden=s!==id);
 const draw=()=>{for(const b of $('apps').children){const on=b.dataset.r===app;b.className=on?'on':'';b.setAttribute('aria-pressed',on)}
   $('drop').className='file'+(file?' on':'');$('fname').textContent=file?file.name:'Kies je zipbestand';
   $('finfo').textContent=file?Math.max(1,Math.round(file.size/1024))+' kB, tik om te wisselen':'Uit je downloads';
-  $('go').disabled=!file;$('go').textContent=file?'Uploaden naar '+NAMES[app]:'Kies eerst een zip'};
-const kies=r=>{app=r;localStorage.setItem('updateApp',r);draw()};
-const pick=f=>{file=f||null;const m=f&&Object.keys(NAMES).find(r=>f.name.toLowerCase().startsWith(r.toLowerCase()));if(m)kies(m);else draw()};
-const home=()=>{run++;job=null;localStorage.removeItem(J);pick(null);$('file').value='';show(localStorage.getItem(K)?'pick':'setup')};
+  $('warn').hidden=!warn;if(warn){$('wtext').textContent=warn.text;$('switch').hidden=!warn.to;$('switch').textContent=warn.to?'Kies '+NAMES[warn.to]:''}
+  $('go').disabled=!file||busy||!!(warn&&warn.block);$('go').textContent=!file?'Kies eerst een zip':busy?'Zip controleren…':(warn?'Toch uploaden naar ':'Uploaden naar ')+NAMES[app]};
+const kies=r=>{app=r;localStorage.setItem('updateApp',r);check()};
+const pick=f=>{file=f||null;const m=f&&Object.keys(NAMES).find(r=>f.name.toLowerCase().startsWith(r.toLowerCase()));files=null;if(m)kies(m);else check()};
+const home=()=>{run++;job=null;localStorage.removeItem(J);pick(null);$('file').value='';clearInterval(timer);show(localStorage.getItem(K)?'pick':'setup')};
+/* denkt UPDATER dat de zip bij een andere app hoort? Kijkt naar titel, bestandsnaam en bestanden */
+const tekst=b=>new TextDecoder().decode(b),info={};
+const repo=r=>info[r]||(info[r]=(async()=>{const t=await api(r+'/git/trees/main?recursive=1'),c=await api(r+'/contents/index.html');
+  return{paden:new Set(t.tree.map(x=>x.path)),titel:titel(tekst(Uint8Array.from(atob(c.content.replace(/\s/g,'')),x=>x.charCodeAt(0))))}})().catch(()=>{delete info[r];return null}));
+async function check(){
+  const id=++chk,f=file,r=app;warn=null;busy=!!f;draw();if(!f)return;
+  let w=null;
+  try{
+    const list=files||await unzip(f);if(id!==chk)return;files=list;
+    const all=Object.keys(NAMES),data=await Promise.all(all.map(repo));
+    const idx=list.find(x=>x.name==='index.html'),t=idx?titel(tekst(idx.data)):'';
+    const voor=all.find(a=>f.name.toLowerCase().startsWith(a.toLowerCase()));
+    const score=data.map(d=>d?list.filter(x=>d.paden.has(x.name)).length:0),mij=all.indexOf(r),top=Math.max(...score);
+    const opTitel=t&&all.find((a,i)=>data[i]&&data[i].titel===t);
+    const lijkt=a=>'Deze zip lijkt bij '+NAMES[a]+' te horen, niet bij '+NAMES[r]+'.';
+    if(t&&data[mij]&&data[mij].titel&&data[mij].titel!==t)w={block:true,to:opTitel,text:opTitel?lijkt(opTitel):'De pagina in deze zip hoort niet bij '+NAMES[r]+'.'};
+    else if(voor&&voor!==r)w={to:voor,text:lijkt(voor)};
+    else if(!opTitel&&data[mij]&&score[mij]<top){const a=all[score.indexOf(top)];w={to:a,text:lijkt(a)}}
+  }catch(e){w={block:true,text:'De zip kon niet gelezen worden.'}}
+  if(id!==chk)return;warn=w;busy=false;draw()}
 /* step: welke stap loopt (0-2), 3 = klaar; fout: tekst als die stap mislukte */
 const status=(step,title,sub,fout)=>{show('run');document.querySelectorAll('li').forEach((l,i)=>l.className=i<step?'done':i===step?(fout?'fail':'busy'):'');
   if(step===3||fout)localStorage.removeItem(J);
-  $('title').textContent=title;$('sub').textContent=fout||sub;$('open').hidden=step<3;$('again').hidden=step<3&&!fout;$('log').hidden=step<1};
+  $('title').textContent=title;$('sub').textContent=fout||sub;$('open').hidden=step<3;$('again').hidden=step<3&&!fout;$('log').hidden=step<2;
+  if(step===3||fout)clearInterval(timer);
+  $('bar').value=step===3?100:step===2?75:step===1?15:5};
 const api=async path=>{const r=await fetch('https://api.github.com/repos/gromitelgato/'+path,{cache:'no-store',headers:{Authorization:'Bearer '+localStorage.getItem(K)}});if(!r.ok)throw new Error(r.status);return r.json()};
 const reden=s=>s===401&&!localStorage.removeItem(K)?'De sleutel is ongeldig of verlopen.':s===403||s===404?'De sleutel heeft geen schrijfrechten op dit project.':s?'GitHub gaf fout '+s+'.':'Geen verbinding.';
 const gh=async(p,body,method)=>{const r=await fetch('https://api.github.com/repos/gromitelgato/'+p,{method:method||(body?'POST':'GET'),cache:'no-store',headers:{Authorization:'Bearer '+localStorage.getItem(K)},body:body&&JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()};
@@ -65,23 +91,21 @@ const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(..
 const titel=t=>(t.match(/<title>[^<]*/)||[''])[0];
 async function send(){
   if(!/\.zip$/i.test(file.name))return alert('Dit is geen zipbestand.');
-  const r=app,n=NAMES[r],id=++run,f=file;job={r};status(0,n+' versturen','Houd UPDATER open.');$('pct').textContent='';
+  const r=app,n=NAMES[r],id=++run;job={r};clearInterval(timer);$('pct').textContent=$('time').textContent=$('nfiles').textContent='';status(0,n+' bijwerken','Houd UPDATER open.');
   try{
-    const voor=(f.name.match(/^(budgetbook|weekmenu|w-sync|updater)/i)||[])[0];if(voor&&voor.toLowerCase()!==r.toLowerCase())throw new Error('app');
-    const files=await unzip(f);if(!files.length)throw new Error('zip');
+    const list=files||await unzip(file);if(!list.length)throw new Error('zip');
+    $('nfiles').textContent=list.length+(list.length===1?' bestand':' bestanden');status(1,n+' bijwerken','Houd UPDATER open.');
     const head=(await gh(r+'/git/ref/heads/main')).object.sha,base=(await gh(r+'/git/commits/'+head)).tree.sha;
-    const idx=files.find(x=>x.name==='index.html');
-    if(idx){const oud=await gh(r+'/contents/index.html?ref='+head),a=titel(new TextDecoder().decode(Uint8Array.from(atob(oud.content.replace(/\s/g,'')),c=>c.charCodeAt(0)))),z=titel(new TextDecoder().decode(idx.data));if(a&&z&&a!==z)throw new Error('app')}
-    const tree=[];for(const x of files){tree.push({path:x.name,mode:'100644',type:'blob',sha:(await gh(r+'/git/blobs',{content:b64(x.data),encoding:'base64'})).sha});if(id===run)$('pct').textContent=Math.round(tree.length/files.length*100)+'%'}
+    const tree=[];for(const x of list){tree.push({path:x.name,mode:'100644',type:'blob',sha:(await gh(r+'/git/blobs',{content:b64(x.data),encoding:'base64'})).sha});if(id===run){$('pct').textContent=tree.length+' / '+list.length;$('bar').value=15+55*tree.length/list.length}}
     const t=(await gh(r+'/git/trees',{base_tree:base,tree})).sha;
     if(t===base)return status(3,n+' was al bijgewerkt','Deze zip bevat niets nieuws.');
     const sha=(await gh(r+'/git/commits',{message:'Update via telefoon',tree:t,parents:[head]})).sha;
-    await gh(r+'/git/refs/heads/main',{sha},'PATCH');
+    await gh(r+'/git/refs/heads/main',{sha},'PATCH');delete info[r];
     job={r,sha,t:Date.now()};localStorage.setItem(J,JSON.stringify(job));follow();
-  }catch(e){if(id===run)status(0,'Niet verstuurd','',e.message==='app'?'Deze zip hoort niet bij '+n+'.':e.message==='zip'?'De zip kon niet gelezen worden.':reden(+e.message||0))}}
+  }catch(e){if(id===run)status(1,'Niet verstuurd','',e.message==='zip'?'De zip kon niet gelezen worden.':reden(+e.message||0))}}
 /* volgt op GitHub de publicatie van de pagina */
 async function follow(){
-  const{r,sha,t}=job,id=++run,n=NAMES[r];$('pct').textContent='';
+  const{r,sha,t}=job,id=++run,n=NAMES[r];clearInterval(timer);const tik=()=>{const s=Math.round((Date.now()-t)/1000);$('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};tik();timer=setInterval(tik,1000);
   while(id===run){
     status(2,n+' publiceren','Je mag UPDATER sluiten, GitHub werkt verder.');
     try{
@@ -93,7 +117,7 @@ async function follow(){
 $('save').onclick=()=>{const v=$('key').value.trim();if(v){localStorage.setItem(K,v);$('key').value='';show('pick')}};
 for(const b of $('apps').children)b.onclick=()=>kies(b.dataset.r);
 $('file').onchange=e=>pick(e.target.files[0]);
-$('go').onclick=send;$('again').onclick=home;
+$('go').onclick=send;$('switch').onclick=()=>kies(warn.to);$('again').onclick=home;
 $('open').onclick=()=>location.href='https://gromitelgato.github.io/'+job.r+'/';
 $('log').onclick=()=>window.open('https://github.com/gromitelgato/'+job.r+'/actions','_blank','noopener');
 draw();try{job=JSON.parse(localStorage.getItem(J))}catch(e){}
