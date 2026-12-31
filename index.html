@@ -7,7 +7,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#232838;--fg:#fff;--mut:#d5d9e8;--line:#7a83a3;--acc:#4766ff;--ok:#2dd4a0;--no:#ff7b8e}}
 *,*::before,*::after{box-sizing:border-box}
 *{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}:focus:not(:focus-visible){outline:none}[hidden]{display:none!important}
-body{margin:0 auto;max-width:460px;min-height:100dvh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 18px);font:600 16px/1.4 Inter,system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+body{margin:0 auto;max-width:460px;min-height:100svh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 18px);font:600 16px/1.4 Inter,system-ui,sans-serif;background:var(--bg);color:var(--fg)}
 h1{margin:0 0 20px;font-size:30px;font-weight:900}h2{margin:0 0 4px;font-size:22px}p{margin:0;color:var(--mut)}
 section{flex:1;display:flex;flex-direction:column;gap:12px}
 button,input,label.file{font:inherit;color:inherit;width:100%;border:2px solid transparent;border-radius:16px;background:var(--card);padding:0 16px;min-height:56px}
@@ -28,7 +28,7 @@ li.busy{color:var(--fg)}li.busy i{border-top-color:var(--acc);animation:r .9s li
 li.done{color:var(--fg)}li.done i{background:var(--ok);border-color:var(--ok);color:var(--bg)}li.done i::after{content:'✓'}
 li.fail i{background:var(--no);border-color:var(--no);color:var(--bg)}li.fail i::after{content:'✕'}
 @keyframes r{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){li.busy i{animation:none}}@media(prefers-color-scheme:dark){#apps button:not(.on),.plain{border-color:var(--line)}.go:disabled{background:var(--card);color:var(--mut)}}#pick .bottom{margin-top:8px}#warn{border:2px solid var(--no);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}#warn p{color:var(--fg)}
-li small{display:block;font-size:13px;color:var(--mut)}progress{width:100%;height:8px;accent-color:var(--acc)}</style></head><body>
+#run .bottom{margin-top:-8px}li small{display:block;font-size:13px;color:var(--mut)}progress{width:100%;height:8px;accent-color:var(--acc)}</style></head><body>
 <h1>UPDATER</h1>
 <section id="setup" hidden><p>Plak hier eenmalig je GitHub-sleutel.</p><input id="key" type="password" autocomplete="off"><button class="go" id="save">Sleutel bewaren</button></section>
 <section id="pick" hidden>
