@@ -17,7 +17,7 @@ button{cursor:pointer;font-weight:700}
 #apps button::after{content:'';width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}
 #apps button.on{border-color:var(--acc)}#apps button.on::after{border:7px solid var(--acc);background:#fff}
 label.file{display:block;text-align:center;padding:22px 16px;border:2px dashed var(--line);background:none;cursor:pointer;overflow-wrap:anywhere}
-label.file.on{border:2px solid var(--acc);background:var(--card)}label.file small{display:block;color:var(--mut);font-size:13px}
+label.file.on{border:2px solid var(--acc);background:var(--card)}label.file:not(.on){flex:1;display:flex;flex-direction:column;justify-content:center;font-size:22px}label.file:active,label.file.wacht{border:2px solid var(--acc);background:var(--card)}label.file:active{transform:scale(.98)}label.file small{display:block;color:var(--mut);font-size:13px}
 .go{background:var(--acc);color:#fff;min-height:60px}.go:disabled{background:var(--line);color:var(--mut)}
 .plain{background:none;color:var(--mut)}.bottom{margin-top:auto;display:flex;flex-direction:column;gap:6px}
 ol{list-style:none;margin:8px 0;padding:8px 18px;background:var(--card);border-radius:16px}
@@ -49,8 +49,8 @@ const draw=()=>{$('apps').hidden=$('kop').hidden=!file||busy;$('kop').textConten
   for(const b of $('apps').children){const on=b.dataset.r===app;b.className=on?'on':'';b.setAttribute('aria-pressed',on)}
   $('drop').className='file'+(file?' on':'');$('fname').textContent=file?file.name:'Kies je zipbestand';
   $('finfo').textContent=file?Math.max(1,Math.round(file.size/1024))+' kB, tik om te wisselen':'Uit je downloads';
-  $('warn').hidden=!warn;if(warn){$('wtext').textContent=warn.text;$('switch').hidden=!warn.to;$('switch').textContent=warn.to?'Kies '+NAMES[warn.to]:''}
-  $('go').disabled=!file||!app||busy||!!(warn&&warn.block);$('go').textContent=!file?'Kies eerst een zip':busy?'Zip controleren…':!app?'Kies eerst een app':(warn?'Toch uploaden naar ':'Uploaden naar ')+NAMES[app]};
+  $('go').parentNode.hidden=!file;$('warn').hidden=!warn;if(warn){$('wtext').textContent=warn.text;$('switch').hidden=!warn.to;$('switch').textContent=warn.to?'Kies '+NAMES[warn.to]:''}
+  $('go').disabled=!file||!app||busy||!!(warn&&warn.block);$('go').textContent=busy?'Zip controleren…':!app?'Kies eerst een app':(warn?'Toch uploaden naar ':'Uploaden naar ')+NAMES[app]};
 const kies=r=>{app=r;check()};
 const pick=f=>{file=f||null;files=null;app=null;check(true)};
 const home=()=>{run++;job=null;localStorage.removeItem(J);pick(null);$('file').value='';clearInterval(timer);show(localStorage.getItem(K)?'pick':'setup')};
@@ -89,7 +89,7 @@ const reden=s=>s===401&&!localStorage.removeItem(K)?'De sleutel is ongeldig of v
 const gh=async(p,body,method)=>{const r=await fetch('https://api.github.com/repos/gromitelgato/'+p,{method:method||(body?'POST':'GET'),cache:'no-store',headers:{Authorization:'Bearer '+localStorage.getItem(K)},body:body&&JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()};
 async function unzip(f){const b=new Uint8Array(await f.arrayBuffer()),d=new DataView(b.buffer);let e=b.length-22;while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
   let p=d.getUint32(e+16,true),out=[];for(let i=d.getUint16(e+10,true);i>0;i--){const m=d.getUint16(p+10,true),len=d.getUint32(p+20,true),n=d.getUint16(p+28,true),o=d.getUint32(p+42,true),name=new TextDecoder().decode(b.subarray(p+46,p+46+n));
-    p+=46+n+d.getUint16(p+30,true)+d.getUint16(p+32,true);if(name.endsWith('/'))continue;const at=o+30+d.getUint16(o+26,true)+d.getUint16(o+28,true),raw=b.slice(at,at+len);
+    p+=46+n+d.getUint16(p+30,true)+d.getUint16(p+32,true);if(name.endsWith('/'))continue;const at=o+30+d.getUint16(o+26,true)+d.getUint16(o+28,true),raw=b.subarray(at,at+len);
     if(m!==0&&m!==8)throw new Error('zip');out.push({name,data:m?new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()):raw})}
   const top=out[0]&&out[0].name.split('/')[0];if(/^(budgetbook|weekmenu|w-sync|updater)/i.test(top)&&out.every(x=>x.name.startsWith(top+'/')))out.forEach(x=>x.name=x.name.slice(top.length+1));
   return out.filter(x=>!/^\.git(hub)?\//.test(x.name))}
@@ -102,8 +102,9 @@ async function send(){
     const list=files||await unzip(file);if(!list.length)throw new Error('zip');
     $('nfiles').textContent=list.length+(list.length===1?' bestand':' bestanden');status(1,n+' bijwerken','Houd UPDATER open.');
     const head=(await gh(r+'/git/ref/heads/main')).object.sha,base=(await gh(r+'/git/commits/'+head)).tree.sha;
-    const tree=[];for(const x of list){tree.push({path:x.name,mode:'100644',type:'blob',sha:(await gh(r+'/git/blobs',{content:b64(x.data),encoding:'base64'})).sha});if(id===run){$('pct').textContent=tree.length+' / '+list.length;$('bar').value=15+55*tree.length/list.length}}
+    const tree=[];for(const x of list){tree.push({path:x.name,mode:'100644',type:'blob',sha:(await gh(r+'/git/blobs',{content:b64(x.data),encoding:'base64'})).sha});x.data=null;if(id===run){$('pct').textContent=tree.length+' / '+list.length;$('bar').value=15+55*tree.length/list.length}}
     const t=(await gh(r+'/git/trees',{base_tree:base,tree})).sha;
+    files=null;
     if(t===base)return status(3,n+' was al bijgewerkt','Deze zip bevat niets nieuws.');
     const sha=(await gh(r+'/git/commits',{message:'Update via telefoon',tree:t,parents:[head]})).sha;
     await gh(r+'/git/refs/heads/main',{sha},'PATCH');delete info[r];
@@ -122,6 +123,7 @@ async function follow(){
     await new Promise(k=>setTimeout(k,3000))}}
 $('save').onclick=()=>{const v=$('key').value.trim();if(v){localStorage.setItem(K,v);$('key').value='';show('pick')}};
 for(const b of $('apps').children)b.onclick=()=>kies(b.dataset.r);
+$('file').onclick=()=>{$('drop').classList.add('wacht');$('fname').textContent='Bestanden openen…'};$('file').oncancel=draw;
 $('file').onchange=e=>pick(e.target.files[0]);
 $('go').onclick=send;$('switch').onclick=()=>kies(warn.to);$('again').onclick=home;
 $('open').onclick=()=>location.href='https://gromitelgato.github.io/'+job.r+'/';
