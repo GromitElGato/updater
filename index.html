@@ -1,7 +1,7 @@
 <!doctype html><html lang="nl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';worker-src 'self';script-src 'unsafe-inline';style-src 'unsafe-inline';connect-src https://api.github.com 'self'">
-<meta name="theme-color" content="#000000"><meta name="application-name" content="UPDATER"><title>UPDATER</title><link rel="manifest" href="manifest.json"><link rel="icon" href="kat5-192.png">
+<meta name="theme-color" content="#000000"><meta name="application-name" content="Updater"><title>Updater</title><link rel="manifest" href="manifest.json"><link rel="icon" href="updater-192.png">
 <style>@font-face{font-family:Inter;src:url(inter.woff2) format('woff2');font-weight:100 900}
 /* 1u = 1 punt uit het ontwerp (scherm van 587 breed) */
 :root{color-scheme:dark;--u:min(.17036vw,.1svh,.784px);--m:calc(56*var(--u));--onder:max(var(--m),calc(env(safe-area-inset-bottom) + 12px));--boven:max(calc(90*var(--u)),calc(env(safe-area-inset-top) + 24*var(--u)));--mut:#8a8a8a;--rij:#777;--line:#2b2b2b}
@@ -45,7 +45,7 @@ svg{display:block;fill:none;stroke:currentColor}
 <section id="pick" hidden>
  <label id="drop" aria-label="Kies je zipbestand"><i class="plus"></i><span id="fname"></span><small id="finfo"></small><input id="file" type="file" accept=".zip,application/zip" hidden></label>
  <div class="bottom"><div id="warn" role="alert" hidden><p id="wtext"></p><button id="switch"></button></div>
- <div id="apps" role="group" aria-label="Kies de app"><button data-r="BudgetBook">BudgetBook</button><button data-r="Weekmenu">Weekmenu</button><button data-r="w-sync">W-Sync</button><button data-r="updater">UPDATER</button></div>
+ <div id="apps" role="group" aria-label="Kies de app"><button data-r="BudgetBook">BudgetBook</button><button data-r="Weekmenu">Weekmenu</button><button data-r="w-sync">W-Sync</button><button data-r="updater">Updater</button></div>
  <button class="pil" id="go" disabled><svg viewBox="0 0 36 40" aria-hidden="true"><path d="M18 38V5M4 18 18 4l14 14"/></svg></button></div></section>
 <section id="run" hidden>
  <div id="fill" aria-hidden="true"></div>
@@ -55,7 +55,7 @@ svg{display:block;fill:none;stroke:currentColor}
  <div class="midden" id="error" role="alert"><h2 id="title"></h2><p id="sub"></p></div>
  <div class="bottom"><button class="stil om" id="log">Details</button><button class="pil" id="again">Vernieuwen</button></div></section>
 <script>
-const $=id=>document.getElementById(id),K='updateKey',D='updateDuur',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'UPDATER'};
+const $=id=>document.getElementById(id),K='updateKey',D='updateDuur',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'Updater'};
 let file=null,files=null,warn=null,busy=false,chk=0,timer=0,app=null,job=null,run=0;
 const show=id=>['setup','pick','run'].forEach(s=>$(s).hidden=s!==id);
 const draw=()=>{$('apps').hidden=$('go').hidden=!file;
@@ -67,7 +67,7 @@ const draw=()=>{$('apps').hidden=$('go').hidden=!file;
 const kies=r=>{app=r;check()};
 const pick=f=>{file=f||null;files=null;app=null;check(true)};
 const home=()=>{run++;job=null;localStorage.removeItem(J);pick(null);$('file').value='';clearInterval(timer);show(localStorage.getItem(K)?'pick':'setup')};
-/* denkt UPDATER dat de zip bij een andere app hoort? Kijkt naar titel, bestandsnaam en bestanden */
+/* denkt Updater dat de zip bij een andere app hoort? Kijkt naar titel, bestandsnaam en bestanden */
 const tekst=b=>new TextDecoder().decode(b),info={};
 const repo=r=>info[r]||(info[r]=(async()=>{const t=await api(r+'/git/trees/main?recursive=1'),c=await api(r+'/contents/index.html');
   return{paden:new Set(t.tree.map(x=>x.path)),titel:titel(tekst(Uint8Array.from(atob(c.content.replace(/\s/g,'')),x=>x.charCodeAt(0))))}})().catch(()=>{delete info[r];return null}));
@@ -116,10 +116,10 @@ const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(..
 const titel=t=>(t.match(/<title>[^<]*/)||[''])[0].toLowerCase();
 async function send(){
   if(!/\.zip$/i.test(file.name))return alert('Dit is geen zipbestand.');
-  const r=app,n=NAMES[r],id=++run;const t0=Date.now();job={r,t0};klok();status(0,n+' bijwerken','Houd UPDATER open.');
+  const r=app,n=NAMES[r],id=++run;const t0=Date.now();job={r,t0};klok();status(0,n+' bijwerken','Houd Updater open.');
   try{
     const list=files||await unzip(file);if(!list.length)throw new Error('zip');
-    status(1,n+' bijwerken','Houd UPDATER open.');
+    status(1,n+' bijwerken','Houd Updater open.');
     const head=(await gh(r+'/git/ref/heads/main')).object.sha,base=(await gh(r+'/git/commits/'+head)).tree.sha;
     const tree=[];for(const x of list){tree.push({path:x.name,mode:'100644',type:'blob',sha:(await gh(r+'/git/blobs',{content:b64(x.data),encoding:'base64'})).sha});x.data=null;if(id===run){}}
     const t=(await gh(r+'/git/trees',{base_tree:base,tree})).sha;
@@ -133,7 +133,7 @@ async function send(){
 async function follow(){
   const{r,sha,t}=job,id=++run,n=NAMES[r];job.t0=job.t0||t;klok();
   while(id===run){
-    status(2,n+' publiceren','Je mag UPDATER sluiten, GitHub werkt verder.');
+    status(2,n+' publiceren','Je mag Updater sluiten, GitHub werkt verder.');
     try{
       const p=(await api(r+'/actions/runs?head_sha='+sha)).workflow_runs.find(x=>x.name==='pages build and deployment');if(id!==run)return;
       if(p&&p.status==='completed')return p.conclusion==='success'?status(3,n+' is bijgewerkt','Open de app om de nieuwe versie te zien.'):status(2,'Publiceren mislukt','','Bekijk de details op GitHub.');
