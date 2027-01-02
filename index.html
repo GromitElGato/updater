@@ -1,7 +1,7 @@
 <!doctype html><html lang="nl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';worker-src 'self';script-src 'unsafe-inline';style-src 'unsafe-inline';connect-src https://api.github.com 'self'">
-<meta name="theme-color" content="#000000"><meta name="application-name" content="Updater"><title>Updater</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icoon3-192.png">
+<meta name="theme-color" content="#000000"><meta name="application-name" content="Updater"><title>Updater</title><link rel="manifest" href="manifest.json"><link rel="icon" href="plus-192.png">
 <style>@font-face{font-family:Inter;src:url(inter.woff2) format('woff2');font-weight:100 900}
 /* 1u = 1 punt uit het ontwerp (scherm van 587 breed) */
 :root{color-scheme:dark;--u:min(.17036vw,.1svh,.784px);--m:calc(56*var(--u));--onder:max(var(--m),calc(env(safe-area-inset-bottom) + 12px));--boven:max(calc(90*var(--u)),calc(env(safe-area-inset-top) + 24*var(--u)));--mut:#8a8a8a;--rij:#777;--line:#2b2b2b}
@@ -57,15 +57,19 @@ svg{display:block;fill:none;stroke:currentColor}
 <script>
 const $=id=>document.getElementById(id),K='updateKey',D='updateDuur',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'Updater'};
 let file=null,files=null,warn=null,busy=false,chk=0,timer=0,app=null,job=null,run=0;
+/* zonder internet: de gekozen zip blijft op het toestel bewaard tot je hem kunt uploaden */
+const bewaar=async f=>{try{await(await caches.open('update-gedeeld')).put('zip',new Response(f,{headers:{'x-naam':encodeURIComponent(f.name),'x-bewaard':'1'}}))}catch(e){}};
+const vergeet=async()=>{try{await(await caches.open('update-gedeeld')).delete('zip')}catch(e){}};
 const show=id=>['setup','pick','run'].forEach(s=>$(s).hidden=s!==id);
 const draw=()=>{$('apps').hidden=$('go').hidden=!file;
   for(const b of $('apps').children){const on=b.dataset.r===app;b.className=on?'on':'';b.setAttribute('aria-pressed',on)}
   $('drop').className=file?'on':'';$('fname').textContent=file?file.name.replace(/\.zip$/i,''):'';
   $('finfo').textContent=file?Math.max(1,Math.round(file.size/1024))+' kB':'';
-  $('warn').hidden=!warn;if(warn){$('wtext').textContent=warn.text;$('switch').hidden=!warn.to;$('switch').textContent=warn.to?'Kies '+NAMES[warn.to]:''}
-  $('go').disabled=!file||!app||busy||!!(warn&&warn.block);$('go').setAttribute('aria-label',busy?'Zip controleren':!app?'Kies eerst een app':(warn?'Toch uploaden naar ':'Uploaden naar ')+NAMES[app])};
+  const off=!navigator.onLine,melding=file&&off?{text:'Geen internet. De zip blijft bewaard; upload zodra je online bent.'}:warn;
+  $('warn').hidden=!melding;if(melding){$('wtext').textContent=melding.text;$('switch').hidden=!melding.to;$('switch').textContent=melding.to?'Kies '+NAMES[melding.to]:''}
+  $('go').disabled=off||!file||!app||busy||!!(warn&&warn.block);$('go').setAttribute('aria-label',busy?'Zip controleren':!app?'Kies eerst een app':(warn?'Toch uploaden naar ':'Uploaden naar ')+NAMES[app])};
 const kies=r=>{app=r;check()};
-const pick=f=>{file=f||null;files=null;app=null;check(true)};
+const pick=f=>{file=f||null;files=null;app=null;if(file&&!navigator.onLine)bewaar(file);else vergeet();check(true)};
 const home=()=>{run++;job=null;localStorage.removeItem(J);pick(null);$('file').value='';clearInterval(timer);show(localStorage.getItem(K)?'pick':'setup')};
 /* denkt Updater dat de zip bij een andere app hoort? Kijkt naar titel, bestandsnaam en bestanden */
 const tekst=b=>new TextDecoder().decode(b),info={};
@@ -124,11 +128,12 @@ async function send(){
     const tree=[];for(const x of list){tree.push({path:x.name,mode:'100644',type:'blob',sha:(await gh(r+'/git/blobs',{content:b64(x.data),encoding:'base64'})).sha});x.data=null;if(id===run){}}
     const t=(await gh(r+'/git/trees',{base_tree:base,tree})).sha;
     files=null;
+    if(t===base)vergeet();
     if(t===base)return status(3,n+' was al bijgewerkt','Deze zip bevat niets nieuws.');
     const sha=(await gh(r+'/git/commits',{message:'Update via telefoon',tree:t,parents:[head]})).sha;
-    await gh(r+'/git/refs/heads/main',{sha},'PATCH');delete info[r];
+    await gh(r+'/git/refs/heads/main',{sha},'PATCH');delete info[r];vergeet();
     job={r,sha,t0,t:Date.now()};localStorage.setItem(J,JSON.stringify(job));follow();
-  }catch(e){if(id===run)status(1,'Niet verstuurd','',e.message==='zip'?'De zip kon niet gelezen worden.':reden(+e.message||0))}}
+  }catch(e){if(e.message!=='zip')bewaar(file);if(id===run)status(1,'Niet verstuurd','',e.message==='zip'?'De zip kon niet gelezen worden.':reden(+e.message||0))}}
 /* volgt op GitHub de publicatie van de pagina */
 async function follow(){
   const{r,sha,t}=job,id=++run,n=NAMES[r];job.t0=job.t0||t;klok();
@@ -151,5 +156,9 @@ draw();try{job=JSON.parse(localStorage.getItem(J))}catch(e){}
 if(job&&job.sha&&Date.now()-job.t<300000&&localStorage.getItem(K))follow();else{job=null;show(localStorage.getItem(K)?'pick':'setup')}
 navigator.serviceWorker&&navigator.serviceWorker.register('sw.js');
 (async()=>{const c=await caches.open('update-gedeeld'),r=await c.match('zip');if(!r)return;
-  await c.delete('zip');const f=new File([await r.blob()],decodeURIComponent(r.headers.get('x-naam')));home();pick(f)})();
+  const oud=r.headers.get('x-bewaard');if(oud&&job)return;
+  const f=new File([await r.blob()],decodeURIComponent(r.headers.get('x-naam')));home();pick(f)})();
+/* verbinding terug: alsnog controleren bij welke app de zip hoort (uploaden doe je zelf) */
+addEventListener('online',()=>{if(file&&!$('pick').hidden)check(!app)});addEventListener('offline',draw);
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 </script></body></html>
