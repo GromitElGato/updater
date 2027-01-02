@@ -37,7 +37,14 @@ const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(..
 const titel=t=>(t.match(/<title>[^<]*/)||[''])[0].toLowerCase();
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const icon=r=>r?`<img src="app-${r}.png" alt="">`:'<span class="q">?</span>';
+/* iconen komen uit het manifest van elke app zelf; de kopie in de Updater is alleen reserve */
+const MANIFEST={BudgetBook:'manifest.json',Weekmenu:'manifest.webmanifest','w-sync':'manifest.webmanifest',updater:'manifest.json'};
+let iconen={};try{iconen=JSON.parse(localStorage.getItem('updateIconen'))||{}}catch(e){}
+const icon=r=>r?`<img src="${esc(iconen[r]||'app-'+r+'.png')}" data-reserve="app-${r}.png" alt="">`:'<span class="q">?</span>';
+async function haalIcoon(r){try{const basis=new URL('/'+r+'/',location.href),res=await fetch(new URL(MANIFEST[r],basis),{cache:'no-cache'});if(!res.ok)return;
+  const l=(await res.json()).icons.filter(i=>(i.purpose||'any').includes('any')),i=l.find(i=>i.sizes==='192x192')||l[0],u=new URL(i.src,basis).href;
+  if(iconen[r]!==u){iconen[r]=u;localStorage.setItem('updateIconen',JSON.stringify(iconen));draw()}}catch(e){}}
+document.addEventListener('error',e=>{const t=e.target;if(t.dataset&&t.dataset.reserve){t.src=t.dataset.reserve;delete t.dataset.reserve}},true);
 const tag=(c,t)=>`<span class="t ${c}">${t}</span>`,btn=(a,t,c='p',x='')=>`<button class="b ${c}" data-a="${a}" ${x}>${t}</button>`;
 const kaart=(r,titel,sub,rechts,i)=>`<button class="r" data-a="kaart" data-i="${i}">${icon(r)}<span class="n"><b>${esc(titel)}</b><small>${esc(sub)}</small></span>${rechts}</button>`;
 /* niet verstuurde zips blijven op het toestel tot ze verzonden of geannuleerd zijn */
@@ -99,7 +106,7 @@ async function follow(){const id=++run,start=Date.now();
   while(id===run&&items.some(x=>x.state==='pub')){
     for(const x of items.filter(x=>x.state==='pub')){
       try{const p=(await api(x.app+'/actions/runs?head_sha='+x.sha)).workflow_runs.find(w=>w.name==='pages build and deployment');
-        if(p&&p.status==='completed'){const goed=p.conclusion==='success';x.state=goed?'ok':'fout';x.note=goed?'Bijgewerkt':'Publiceren mislukt'}}
+        if(p&&p.status==='completed'){const goed=p.conclusion==='success';x.state=goed?'ok':'fout';x.note=goed?'Bijgewerkt':'Publiceren mislukt';if(goed)haalIcoon(x.app)}}
       catch(e){if(+e.message===401){x.state='fout';x.note=reden(401)}}
       if(x.state==='pub'&&Date.now()-start>300000){x.state='fout';x.note='Duurt langer dan verwacht'}}
     if(id!==run)return;bewaarJob();if(screen==='run')draw();
@@ -118,7 +125,7 @@ $('m').onclick=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)DOE[b.
 $('m').onkeydown=e=>{if(e.target.dataset.a==='kies'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();DOE.kies()}};
 $('file').onchange=e=>pick(e.target.files);
 addEventListener('online',()=>{if(screen==='check'){items.forEach(detect)}draw()});addEventListener('offline',draw);
-draw();
+draw();APPS.forEach(haalIcoon);
 navigator.serviceWorker&&navigator.serviceWorker.register('sw.js');
 (async()=>{const c=await caches.open('update-gedeeld'),f=[];
   for(const k of await c.keys()){const r=await c.match(k);f.push(new File([await r.blob()],decodeURIComponent(r.headers.get('x-naam'))))}
