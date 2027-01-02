@@ -1,5 +1,5 @@
 /* ontvangt een gedeelde zip (uploaden gebeurt pas na een tik op de knop) en bewaart de app zelf voor gebruik zonder internet */
-const CACHE='updater-shell-v1',FILES=['./','index.html','manifest.json','inter.woff2','plus-192.png','plus-512.png'];
+const CACHE='updater-shell-v2',FILES=['./','index.html','manifest.json','inter.woff2','plus-192.png','plus-512.png'];
 /* online altijd de nieuwste versie; geen of trage verbinding (2,5 s): de opgeslagen versie */
 self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url);

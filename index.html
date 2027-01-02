@@ -53,7 +53,7 @@ svg{display:block;fill:none;stroke:currentColor}
  <div class="midden om" id="clock" aria-hidden="true"><span id="time"></span></div>
  <button class="midden" id="done" aria-label="App openen"><svg viewBox="0 0 92 66" aria-hidden="true"><path d="M3 35 31 63 89 3"/></svg></button>
  <div class="midden" id="error" role="alert"><h2 id="title"></h2><p id="sub"></p></div>
- <div class="bottom"><button class="stil om" id="log">Details</button><button class="pil" id="again">Vernieuwen</button></div></section>
+ <div class="bottom"><button class="stil om" id="log">Details</button><button class="pil" id="open" hidden></button><button class="pil" id="again">Terug naar start</button></div></section>
 <script>
 const $=id=>document.getElementById(id),K='updateKey',D='updateDuur',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'Updater'};
 let file=null,files=null,warn=null,busy=false,chk=0,timer=0,app=null,job=null,run=0;
@@ -101,7 +101,8 @@ const status=(step,title,sub,fout)=>{show('run');const klaar=step===3&&!fout,uit
   if(uit){localStorage.removeItem(J);clearInterval(timer)}
   $('stand').textContent=title+'. '+(fout||sub);$('title').textContent=title;$('sub').textContent=fout||'';
   $('fill').hidden=$('clock').hidden=uit;$('done').hidden=!klaar;$('error').hidden=!fout;
-  $('again').hidden=!uit;$('log').hidden=step<2||klaar;$('log').className=fout?'stil':'stil om'};
+  $('again').hidden=!uit;
+  $('open').hidden=!klaar;$('again').className=klaar?'stil':'pil';if(klaar)$('open').textContent=job.r==='updater'?'Updater herladen':'Open '+NAMES[job.r];$('log').hidden=step<2||klaar;$('log').className=fout?'stil':'stil om'};
 /* klok vanaf de druk op de knop; het witte vlak stijgt in één gelijkmatige beweging
    over de duur van de vorige geslaagde update (eerste keer: 1 minuut) */
 let golf=null;
@@ -150,7 +151,7 @@ for(const b of $('apps').children)b.onclick=()=>kies(b.dataset.r);
 $('file').onclick=()=>{$('drop').classList.add('wacht')};$('file').oncancel=draw;
 $('file').onchange=e=>pick(e.target.files[0]);
 $('go').onclick=send;$('switch').onclick=()=>kies(warn.to);$('again').onclick=()=>{localStorage.removeItem(J);location.reload()};
-$('done').onclick=()=>location.href='https://gromitelgato.github.io/'+job.r+'/';
+$('done').onclick=$('open').onclick=()=>location.href='https://gromitelgato.github.io/'+job.r+'/';
 $('log').onclick=()=>window.open('https://github.com/gromitelgato/'+job.r+'/actions','_blank','noopener');
 draw();try{job=JSON.parse(localStorage.getItem(J))}catch(e){}
 if(job&&job.sha&&Date.now()-job.t<300000&&localStorage.getItem(K))follow();else{job=null;show(localStorage.getItem(K)?'pick':'setup')}
