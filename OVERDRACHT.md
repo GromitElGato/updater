@@ -15,7 +15,7 @@ Lees dit voor je aan mijn apps werkt. Ik voeg de recente zip van de app toe. Ver
 | Weekmenu | Weekmenu | `CACHE` in sw.js, `?v=` van het manifest in index.html | blauw |
 | W-Sync | w-sync | `CACHE` in sw.js, `?v=` van het manifest in index.html | oranje |
 | Updater | updater | `CACHE` in sw.js | zwart plusje op wit |
-| Meenemen | meenemen | `CACHE` in sw.js | blauw met wit vinkje |
+| Meenemen | meenemen | `CACHE` in sw.js | mint met paars vinkje |
 
 - Meenemen is licht van stijl: grijze achtergrond (#c9ced8), witte vakken, kleurbalk per lijst.
 - Meenemen bewaart in localStorage (`meenemen`, vorm `{v:2, lijsten:[]}`); de vorige vorm staat eenmalig in `meenemen-oud`. Verander de opslagvorm niet zonder omzetting. De startlijsten in index.html gelden alleen bij een eerste gebruik.
