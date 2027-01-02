@@ -16,7 +16,7 @@ button,input,.b{font:inherit;color:inherit;border:0;background:none;cursor:point
 .bar{height:10px;border-radius:9px;background:#262b36;flex:none}.bar i{display:block;height:100%;border-radius:9px;background:#3b7cff;transition:width .4s}
 .drop{flex:1;min-height:280px;border:2px dashed #3b7cff;border-radius:24px;background:#111a2e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;cursor:pointer;text-align:center}.drop span{width:72px;height:72px;border-radius:50%;background:#2f6fed;font-size:44px;line-height:68px}.drop b{font-size:21px}
 input[type=password]{border:1.5px solid #3a4252;border-radius:16px;min-height:56px;padding:0 16px}:focus-visible,.drop:focus-within{outline:2px solid #fff;outline-offset:3px}.f{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}.f span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
-.hou{background:#431a1e linear-gradient(#b4232f,#b4232f) left/0 100% no-repeat;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.hou.aan{background-size:100% 100%;transition:background-size 2s linear}</style></head><body><main id="m"></main>
+.hou{background:#431a1e linear-gradient(#b4232f,#b4232f) left/0 100% no-repeat;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.hou.aan{background-size:100% 100%;transition:background-size 2s linear}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 Inter,system-ui,sans-serif;color:#aab2c0;max-height:40svh;overflow:auto}</style></head><body><main id="m"></main>
 <input id="file" type="file" accept=".zip,application/zip" multiple hidden>
 <script>
 const $=id=>document.getElementById(id),K='updateKey',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'Updater'},APPS=Object.keys(NAMES);
@@ -54,9 +54,24 @@ const bewaar=()=>opslag=opslag.then(async()=>{const c=await caches.open('update-
   let i=0;for(const x of items)if(x.file&&!x.sha&&x.state!=='ok')await c.put('zip-'+i++,new Response(x.file,{headers:{'x-naam':encodeURIComponent(x.file.name)}}))}).catch(()=>{});
 const dubbel=x=>x.app&&items.filter(y=>y.app===x.app).length>1;
 const blok=x=>!x.app||x.busy||dubbel(x)||!!(x.warn&&x.warn.block);
+/* Android-terugknop: elke stap dieper krijgt een eigen plek in de geschiedenis */
+let diepte=(history.state&&history.state.d)||0,overslaan=false,notitie='';
+const niveau=()=>screen==='start'?0:screen==='app'?2:screen==='terug'?3:screen==='check'&&open>=0?2:1;
+function nav(){if(overslaan)return;const n=niveau();
+  while(diepte<n)history.pushState({d:++diepte},'');
+  if(diepte>n){overslaan=true;const s=n-diepte;diepte=n;history.go(s)}}
+function omhoog(){if(screen==='terug')screen='app';else if(screen==='app'){screen='apps';melding=''}else if(screen==='check'&&open>=0)open=-1;
+  else if(screen==='run'&&!sending&&items.every(x=>x.state==='ok'||x.state==='fout'))return naarStart();else screen='start';draw()}
+addEventListener('popstate',e=>{if(overslaan){overslaan=false;return nav()}diepte=(e.state&&e.state.d)||0;while(niveau()>diepte)omhoog()});
+async function toonOverdracht(){screen='overdracht';melding='';draw();
+  try{const r=await fetch('OVERDRACHT.md',{cache:'no-cache'});if(!r.ok)throw 0;notitie=await r.text()}catch(e){melding='Het overdrachtsbestand kon niet geladen worden.'}
+  if(screen==='overdracht')draw()}
+async function geef(delen){try{if(delen&&navigator.share)await navigator.share({text:notitie});else{await navigator.clipboard.writeText(notitie);melding='Gekopieerd. Plak het in een nieuwe chat.';draw()}}
+  catch(e){if(e.name!=='AbortError'){melding='Dat lukte niet. Probeer Kopiëren.';draw()}}}
 function draw(){los();const m=$('m');let h='';
   if(!localStorage.getItem(K))h=`<h1>Updater</h1><p>Plak hier eenmalig je GitHub-sleutel.</p><input id="key" type="password" autocomplete="off" aria-label="GitHub-sleutel">${btn('sleutel','Sleutel bewaren','p e')}`;
-  else if(screen==='start')h=`<h1>Updater</h1><p>Werk je apps bij in drie stappen: kiezen, controleren, uploaden.</p><div class="drop" data-a="kies" role="button" tabindex="0"><span>+</span><b>Kies update-zips</b><p>Eén of meerdere tegelijk</p></div>${btn('apps','Mijn apps','s')}`;
+  else if(screen==='start')h=`<h1>Updater</h1><p>Werk je apps bij in drie stappen: kiezen, controleren, uploaden.</p><div class="drop" data-a="kies" role="button" tabindex="0"><span>+</span><b>Kies update-zips</b><p>Eén of meerdere tegelijk</p></div>${items.length?btn('verder',items.some(x=>x.sha)||sending?'Bekijk de voortgang':'Ga verder met je zips','p'):''}${btn('apps','Mijn apps','s')}${btn('notitie','Overdracht voor Claude','s')}`;
+  else if(screen==='overdracht')h=`<h1>Overdracht</h1><p>Deel of kopieer dit naar een nieuwe chat, samen met de zip van je app.</p>${btn('deel','Delen','p',notitie?'':'disabled')}${btn('kopie','Kopiëren','s',notitie?'':'disabled')}<p role="status">${esc(melding)}</p><div class="c"><pre>${esc(notitie||'Laden…')}</pre></div>${btn('start','Terug naar start','s e')}`;
   else if(screen==='apps')h=`<h1>Mijn apps</h1><p>Tik op een app voor meer.</p>`+APPS.map(r=>`<div class="c"><button class="r" data-a="open" data-r="${r}">${icon(r)}<span class="n"><b>${NAMES[r]}</b><small>${stat[r]?stat[r].tekst:'Laden…'}</small></span>${stat[r]?stat[r].tag:''}</button></div>`).join('')+btn('start','Terug naar start','s e');
   else if(screen==='app'){const r=gekozen,t=stat[r]||{tekst:'',tag:''};
     h=`<div class="c"><div class="r">${icon(r)}<span class="n"><b>${NAMES[r]}</b><small>${t.tekst}</small></span>${t.tag}</div></div><h1>${NAMES[r]}</h1><a class="b s" href="https://github.com/gromitelgato/${r}/archive/refs/heads/main.zip">↓ Download zip</a>${btn('vers','↻ Vernieuwen','s',`data-r="${r}"`)}${btn('terug','↶ Vorige versie terugzetten…','s',`data-r="${r}"`)}<p role="status">${esc(melding)}</p>${btn('apps','Terug','s e')}`}
@@ -75,7 +90,7 @@ function draw(){los();const m=$('m');let h='';
       :`<p>Stap 3 van 3</p><h1>Bezig met ${items[0].terug?'terugzetten':'uploaden'}</h1><p>${ok} van ${tot} klaar. ${sending?'Laat de Updater open.':'Je mag de Updater sluiten.'}</p><div class="bar"><i style="width:${items.reduce((s,x)=>s+({send:.25,pub:.6,ok:1,fout:1}[x.state]||0),0)/tot*100}%"></i></div>`)
       +items.map((x,i)=>`<div class="c">${kaart(x.app,NAMES[x.app],x.note||'',tag(...S[x.state]),i)}</div>`).join('')
       +(klaar?(opnieuw.length?btn('retry',opnieuw.length===1?`Probeer ${NAMES[opnieuw[0].app]} opnieuw`:`Probeer ${opnieuw.length} apps opnieuw`,'p e'):'')+(items.some(x=>x.app==='updater'&&x.state==='ok')?btn('herlaad','Updater herladen',opnieuw.length?'s':'p e'):'')+btn('start','Terug naar start','s'+(opnieuw.length?'':' e')):'')}
-  m.innerHTML=h}
+  m.innerHTML=h;nav()}
 const kb=n=>Math.max(1,Math.round(n/1024))+' kB';
 const datum=iso=>{const d=new Date(iso),v=Math.round((new Date().setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/864e5);
   return(v===0?'Vandaag':v===1?'Gisteren':d.toLocaleDateString('nl-BE',{day:'numeric',month:'short'}))+' om '+d.toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'})};
@@ -160,8 +175,8 @@ async function vernieuw(r){if(!navigator.onLine)melding='Geen internet. Vernieuw
     const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration('/'+r+'/');if(reg)await reg.update().catch(()=>{});
     melding=NAMES[r]+' is vernieuwd. Sluit de app en open ze opnieuw.'}catch(e){melding='Vernieuwen is niet gelukt. Probeer opnieuw.'}
   draw()}
-const naarStart=()=>{run++;items=[];localStorage.removeItem(J);bewaar();screen='start';melding='';$('file').value='';draw()};
-const DOE={sleutel:()=>{const v=$('key').value.trim();if(v){localStorage.setItem(K,v);draw()}},kies:()=>$('file').click(),apps:toonApps,open:d=>{gekozen=d.r;screen='app';melding='';draw();status(d.r)},terug:d=>voorbereiden(d.r),start:naarStart,
+const naarStart=()=>{const had=items.some(x=>x.file);run++;items=[];open=-1;localStorage.removeItem(J);if(had)bewaar();screen='start';melding='';$('file').value='';draw()};
+const DOE={sleutel:()=>{const v=$('key').value.trim();if(v){localStorage.setItem(K,v);draw()}},kies:()=>{if(sending){screen='run';draw()}else $('file').click()},apps:toonApps,open:d=>{gekozen=d.r;screen='app';melding='';draw();status(d.r)},terug:d=>voorbereiden(d.r),start:()=>{if(screen==='apps'||screen==='overdracht'){screen='start';draw()}else naarStart()},verder:()=>{screen=items.some(x=>x.sha||x.state)||sending?'run':'check';draw()},notitie:toonOverdracht,deel:()=>geef(true),kopie:()=>geef(false),
   vers:d=>vernieuw(d.r),send,retry:()=>{items.forEach(x=>{if(x.state==='fout'&&!x.sha)x.state=''});send()},herlaad:()=>{localStorage.removeItem(J);location.reload()},
   app:d=>{const x=items[d.i];x.app=d.r;x.zelf=true;open=-1;detect(x)},weg:d=>{items.splice(d.i,1);open=-1;if(!items.length)return naarStart();bewaar();draw()},
   kaart:d=>{const i=+d.i,x=items[i];if(screen==='check'){open=open===i?-1:i;draw()}else if(x.state==='ok')location.href='https://gromitelgato.github.io/'+x.app+'/';else if(x.state==='fout')window.open('https://github.com/gromitelgato/'+x.app+'/actions','_blank','noopener')}};
