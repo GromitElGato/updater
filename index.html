@@ -3,111 +3,27 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';worker-src 'self';script-src 'unsafe-inline';style-src 'unsafe-inline';connect-src https://api.github.com 'self'">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#000000"><meta name="application-name" content="Updater"><title>Updater</title><link rel="manifest" href="manifest.json"><link rel="icon" href="plus-192.png">
 <style>@font-face{font-family:Inter;src:url(inter.woff2) format('woff2');font-weight:100 900}
-/* 1u = 1 punt uit het ontwerp (scherm van 587 breed) */
-:root{color-scheme:dark;--u:min(.17036vw,.1svh,.784px);--m:calc(56*var(--u));--onder:max(var(--m),calc(env(safe-area-inset-bottom) + 12px));--boven:max(calc(90*var(--u)),calc(env(safe-area-inset-top) + 24*var(--u)));--mut:#8a8a8a;--rij:#777;--line:#2b2b2b}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-*{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}:focus:not(:focus-visible){outline:none}:focus-visible{outline:2px solid #fff;outline-offset:3px}[hidden]{display:none!important}
-html{background:#000}
-body{font:400 calc(32*var(--u))/1.375 Inter,system-ui,sans-serif;color:#fff}
-section{max-width:460px;margin:0 auto;min-height:100svh;display:flex;flex-direction:column;padding:var(--boven) var(--m) var(--onder)}
-button,input{font:inherit;color:inherit;border:0;background:none;width:100%}button{cursor:pointer}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.pil{display:flex;align-items:center;justify-content:center;height:calc(112*var(--u));border-radius:999px;background:#fff;color:#000;font-weight:600;flex:none}
-.pil:active{transform:scale(.98)}.pil:disabled{background:#1c1c1c;color:#666;transform:none;cursor:default}
-.stil{height:calc(112*var(--u));font-weight:600;flex:none}
-svg{display:block;fill:none;stroke:currentColor}
-/* start en bestandsnaam */
-#drop{display:block;cursor:pointer;overflow-wrap:anywhere}#drop.wacht{opacity:.5}
-#drop:not(.on){position:fixed;--rand:max(calc(28*var(--u)),env(safe-area-inset-top),env(safe-area-inset-bottom));inset:var(--rand) calc(28*var(--u));max-width:calc(460px - 56*var(--u));margin:0 auto;border:max(1.5px,3*var(--u)) solid #fff;border-radius:calc(56*var(--u));display:grid;place-items:center}#drop.on .plus,#drop:not(.on)>span,#drop:not(.on)>small{display:none}
-.plus{width:calc(102*var(--u));height:calc(102*var(--u));background:linear-gradient(#fff 0 0) center/100% max(1.5px,3*var(--u)) no-repeat,linear-gradient(#fff 0 0) center/max(1.5px,3*var(--u)) 100% no-repeat}
-#fname{display:block;font-size:calc(48*var(--u));line-height:1.25;font-weight:500}
-#finfo{display:block;margin-top:calc(12*var(--u));font-size:inherit;color:var(--mut)}
-/* keuzelijst en verzendknop staan onderaan */
-.bottom{margin-top:auto;display:flex;flex-direction:column;padding-top:calc(40*var(--u))}
-#apps button{display:flex;align-items:center;justify-content:space-between;text-align:left;height:calc(112*var(--u));border-top:1px solid var(--line);color:var(--rij)}
-#apps button.on{color:#fff;font-weight:600}
-#apps button.on::after{content:'';width:calc(16*var(--u));height:calc(16*var(--u));border-radius:50%;background:#fff}
-#go{margin-top:calc(64*var(--u))}#go svg{width:calc(36*var(--u));height:calc(40*var(--u));stroke-width:4}
-#warn{padding-bottom:calc(32*var(--u));font-size:calc(28*var(--u))}#switch{margin-top:calc(16*var(--u));font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:.25em;min-height:44px}
-#warn:not([hidden])~#apps button{height:calc(92*var(--u))}#warn:not([hidden])~#go{margin-top:calc(40*var(--u))}
-/* bezig: wit vlak stijgt, tekst keert van kleur om */
-#fill{position:fixed;inset:0;background:#fff;transform:scaleY(0);transform-origin:bottom}
-.midden{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 var(--m);text-align:center;pointer-events:none}
-.om{mix-blend-mode:difference}
-#time{font-size:calc(116*var(--u));line-height:1;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
-#done{pointer-events:auto;width:auto;padding:24px}#done svg{width:calc(92*var(--u));height:calc(66*var(--u));stroke-width:5;stroke-linecap:round}
-#done.midden{inset:50% auto auto 50%;transform:translate(-50%,-50%)}
-#title{font-size:calc(48*var(--u));line-height:1.25;font-weight:500}#sub{margin-top:calc(12*var(--u));color:var(--mut)}
-#run .bottom{position:relative}#log{color:#fff}
-/* sleutel */
-#key{margin-top:calc(40*var(--u));height:calc(112*var(--u));border-bottom:1px solid var(--line);border-radius:0;font-size:max(16px,32*var(--u))}</style></head><body>
-<section id="setup" hidden><p>Plak hier eenmalig je GitHub-sleutel.</p><input id="key" type="password" autocomplete="off" aria-label="GitHub-sleutel"><div class="bottom"><button class="pil" id="save">Sleutel bewaren</button></div></section>
-<section id="pick" hidden>
- <label id="drop" aria-label="Kies je zipbestand"><i class="plus"></i><span id="fname"></span><small id="finfo"></small><input id="file" type="file" accept=".zip,application/zip" hidden></label>
- <div class="bottom"><div id="warn" role="alert" hidden><p id="wtext"></p><button id="switch"></button></div>
- <div id="apps" role="group" aria-label="Kies de app"><button data-r="BudgetBook">BudgetBook</button><button data-r="Weekmenu">Weekmenu</button><button data-r="w-sync">W-Sync</button><button data-r="updater">Updater</button></div>
- <button class="pil" id="go" disabled><svg viewBox="0 0 36 40" aria-hidden="true"><path d="M18 38V5M4 18 18 4l14 14"/></svg></button></div></section>
-<section id="run" hidden>
- <div id="fill" aria-hidden="true"></div>
- <p class="sr" id="stand" aria-live="polite"></p>
- <div class="midden om" id="clock" aria-hidden="true"><span id="time"></span></div>
- <button class="midden" id="done" aria-label="App openen"><svg viewBox="0 0 92 66" aria-hidden="true"><path d="M3 35 31 63 89 3"/></svg></button>
- <div class="midden" id="error" role="alert"><h2 id="title"></h2><p id="sub"></p></div>
- <div class="bottom"><button class="stil om" id="log">Details</button><button class="pil" id="open" hidden></button><button class="pil" id="again">Terug naar start</button></div></section>
+:root{color-scheme:dark}*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0b0d12;color:#f5f7fb;font:16px/1.4 Inter,system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;min-height:100svh;display:flex;flex-direction:column;gap:12px;padding:max(32px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+h1{font-size:26px;line-height:1.2}p{color:#aab2c0}
+.c{background:#181c25;border-radius:16px;padding:14px}.r{display:flex;align-items:center;gap:12px;width:100%;text-align:left}.r img,.q{width:44px;height:44px;border-radius:12px;flex:none}.q{background:#3b2c0b;color:#ffd166;font-size:24px;font-weight:700;text-align:center;line-height:44px}
+.n{flex:1;min-width:0}.n b{display:block;font-size:17px}.n small{display:block;color:#aab2c0;font-size:14px;overflow-wrap:anywhere}
+.t{font-size:14px;font-weight:600;padding:8px 10px;border-radius:99px;white-space:nowrap}.ok{background:#123524;color:#6ee7a0}.warn{background:#3b2c0b;color:#ffd166}.busy{background:#14294d;color:#8ab8ff}.wait{background:#262b36;color:#aab2c0}.err{background:#431a1e;color:#ff9ca3}
+button,input,.b{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.b{min-height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 12px;font-weight:600;text-decoration:none;flex:none}.p{background:#2f6fed}.s{border:1.5px solid #3a4252}.b:disabled{background:#222732;color:#8a93a5;cursor:default}
+.e{margin-top:auto}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.two .b{min-height:48px;font-size:15px}
+.bar{height:10px;border-radius:9px;background:#262b36;flex:none}.bar i{display:block;height:100%;border-radius:9px;background:#3b7cff;transition:width .4s}
+.drop{flex:1;min-height:280px;border:2px dashed #3b7cff;border-radius:24px;background:#111a2e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;cursor:pointer;text-align:center}.drop span{width:72px;height:72px;border-radius:50%;background:#2f6fed;font-size:44px;line-height:68px}.drop b{font-size:21px}
+input[type=password]{border:1.5px solid #3a4252;border-radius:16px;min-height:56px;padding:0 16px}:focus-visible,.drop:focus-within{outline:2px solid #fff;outline-offset:3px}</style></head><body><main id="m"></main>
+<input id="file" type="file" accept=".zip,application/zip" multiple hidden>
 <script>
-const $=id=>document.getElementById(id),K='updateKey',D='updateDuur',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'Updater'};
-let file=null,files=null,warn=null,busy=false,chk=0,timer=0,app=null,job=null,run=0;
-/* zonder internet: de gekozen zip blijft op het toestel bewaard tot je hem kunt uploaden */
-const bewaar=async f=>{try{await(await caches.open('update-gedeeld')).put('zip',new Response(f,{headers:{'x-naam':encodeURIComponent(f.name),'x-bewaard':'1'}}))}catch(e){}};
-const vergeet=async()=>{try{await(await caches.open('update-gedeeld')).delete('zip')}catch(e){}};
-const show=id=>['setup','pick','run'].forEach(s=>$(s).hidden=s!==id);
-const draw=()=>{$('apps').hidden=$('go').hidden=!file;
-  for(const b of $('apps').children){const on=b.dataset.r===app;b.className=on?'on':'';b.setAttribute('aria-pressed',on)}
-  $('drop').className=file?'on':'';$('fname').textContent=file?file.name.replace(/\.zip$/i,''):'';
-  $('finfo').textContent=file?Math.max(1,Math.round(file.size/1024))+' kB':'';
-  const off=!navigator.onLine,melding=file&&off?{text:'Geen internet. De zip blijft bewaard; upload zodra je online bent.'}:warn;
-  $('warn').hidden=!melding;if(melding){$('wtext').textContent=melding.text;$('switch').hidden=!melding.to;$('switch').textContent=melding.to?'Kies '+NAMES[melding.to]:''}
-  $('go').disabled=off||!file||!app||busy||!!(warn&&warn.block);$('go').setAttribute('aria-label',busy?'Zip controleren':!app?'Kies eerst een app':(warn?'Toch uploaden naar ':'Uploaden naar ')+NAMES[app])};
-const kies=r=>{app=r;check()};
-const pick=f=>{file=f||null;files=null;app=null;if(file&&!navigator.onLine)bewaar(file);else vergeet();check(true)};
-const home=()=>{run++;job=null;localStorage.removeItem(J);pick(null);$('file').value='';clearInterval(timer);show(localStorage.getItem(K)?'pick':'setup')};
-/* denkt Updater dat de zip bij een andere app hoort? Kijkt naar titel, bestandsnaam en bestanden */
+const $=id=>document.getElementById(id),K='updateKey',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'Updater'},APPS=Object.keys(NAMES);
+const CACHES={BudgetBook:'budget-static-',Weekmenu:'weekmenu-','w-sync':'garmin-sync-',updater:'updater-shell-'};
+let items=[],screen='start',open=-1,sending=false,run=0,melding='';
 const tekst=b=>new TextDecoder().decode(b),info={};
 const repo=r=>info[r]||(info[r]=(async()=>{const t=await api(r+'/git/trees/main?recursive=1'),c=await api(r+'/contents/index.html');
   return{paden:new Set(t.tree.map(x=>x.path)),titel:titel(tekst(Uint8Array.from(atob(c.content.replace(/\s/g,'')),x=>x.charCodeAt(0))))}})().catch(()=>{delete info[r];return null}));
-async function check(auto){
-  const id=++chk,f=file;let r=app;warn=null;busy=!!f;draw();if(!f)return;
-  let w=null;
-  try{
-    const list=files||await unzip(f);if(id!==chk)return;files=list;
-    const all=Object.keys(NAMES),data=await Promise.all(all.map(repo));
-    const idx=list.find(x=>x.name==='index.html'),t=idx?titel(tekst(idx.data)):'';
-    const voor=all.find(a=>f.name.toLowerCase().startsWith(a.toLowerCase()));
-    const score=data.map(d=>d?list.filter(x=>d.paden.has(x.name)).length:0),top=Math.max(...score);
-    const opTitel=t&&all.find((a,i)=>data[i]&&data[i].titel===t);
-    /* zelf kiezen: eerst titel, dan bestandsnaam, dan de enige app met de meeste dezelfde bestanden */
-    if(auto)app=r=opTitel||voor||(top&&score.filter(x=>x===top).length===1?all[score.indexOf(top)]:null);
-    const mij=all.indexOf(r);
-    const lijkt=a=>'Deze zip lijkt bij '+NAMES[a]+' te horen, niet bij '+NAMES[r]+'.';
-    if(!r)w=null;
-    else if(t&&data[mij]&&data[mij].titel&&data[mij].titel!==t)w={block:true,to:opTitel,text:opTitel?lijkt(opTitel):'De pagina in deze zip hoort niet bij '+NAMES[r]+'.'};
-    else if(voor&&voor!==r)w={to:voor,text:lijkt(voor)};
-    else if(!opTitel&&data[mij]&&score[mij]<top){const a=all[score.indexOf(top)];w={to:a,text:lijkt(a)}}
-  }catch(e){w={block:true,text:'De zip kon niet gelezen worden.'}}
-  if(id!==chk)return;warn=w;busy=false;draw()}
-/* step: welke stap loopt (0-2), 3 = klaar; fout: tekst als die stap mislukte */
-const status=(step,title,sub,fout)=>{show('run');const klaar=step===3&&!fout,uit=klaar||!!fout;
-  if(klaar&&job&&job.sha)localStorage.setItem(D,Date.now()-job.t0);
-  if(uit){localStorage.removeItem(J);clearInterval(timer)}
-  $('stand').textContent=title+'. '+(fout||sub);$('title').textContent=title;$('sub').textContent=fout||'';
-  $('fill').hidden=$('clock').hidden=uit;$('done').hidden=!klaar;$('error').hidden=!fout;
-  $('again').hidden=!uit;
-  $('open').hidden=!klaar;$('again').className=klaar?'stil':'pil';if(klaar)$('open').textContent=job.r==='updater'?'Updater herladen':'Open '+NAMES[job.r];$('log').hidden=step<2||klaar;$('log').className=fout?'stil':'stil om'};
-/* klok vanaf de druk op de knop; het witte vlak stijgt in één gelijkmatige beweging
-   over de duur van de vorige geslaagde update (eerste keer: 1 minuut) */
-let golf=null;
-const klok=()=>{clearInterval(timer);if(golf)golf.cancel();
-  golf=$('fill').animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:Math.max(5000,+localStorage.getItem(D)||60000),fill:'forwards'});golf.currentTime=Date.now()-job.t0;const tik=()=>{const s=Math.round((Date.now()-job.t0)/1000);$('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};tik();timer=setInterval(tik,1000)};
 const api=async path=>{const r=await fetch('https://api.github.com/repos/gromitelgato/'+path,{cache:'no-store',headers:{Authorization:'Bearer '+localStorage.getItem(K)}});if(!r.ok)throw new Error(r.status);return r.json()};
 const reden=s=>s===401&&!localStorage.removeItem(K)?'De sleutel is ongeldig of verlopen.':s===403||s===404?'De sleutel heeft geen schrijfrechten op dit project.':s?'GitHub gaf fout '+s+'.':'Geen verbinding.';
 const gh=async(p,body,method)=>{const r=await fetch('https://api.github.com/repos/gromitelgato/'+p,{method:method||(body?'POST':'GET'),cache:'no-store',headers:{Authorization:'Bearer '+localStorage.getItem(K)},body:body&&JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()};
@@ -119,47 +35,95 @@ async function unzip(f){const b=new Uint8Array(await f.arrayBuffer()),d=new Data
   return out.filter(x=>!/^\.git(hub)?\//.test(x.name))}
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
 const titel=t=>(t.match(/<title>[^<]*/)||[''])[0].toLowerCase();
-async function send(){
-  if(!/\.zip$/i.test(file.name))return alert('Dit is geen zipbestand.');
-  const r=app,n=NAMES[r],id=++run;const t0=Date.now();job={r,t0};klok();status(0,n+' bijwerken','Houd Updater open.');
-  try{
-    const list=files||await unzip(file);if(!list.length)throw new Error('zip');
-    status(1,n+' bijwerken','Houd Updater open.');
-    const head=(await gh(r+'/git/ref/heads/main')).object.sha,base=(await gh(r+'/git/commits/'+head)).tree.sha;
-    const tree=[];for(const x of list){tree.push({path:x.name,mode:'100644',type:'blob',sha:(await gh(r+'/git/blobs',{content:b64(x.data),encoding:'base64'})).sha});x.data=null;if(id===run){}}
-    const t=(await gh(r+'/git/trees',{base_tree:base,tree})).sha;
-    files=null;
-    if(t===base)vergeet();
-    if(t===base)return status(3,n+' was al bijgewerkt','Deze zip bevat niets nieuws.');
-    const sha=(await gh(r+'/git/commits',{message:'Update via telefoon',tree:t,parents:[head]})).sha;
-    await gh(r+'/git/refs/heads/main',{sha},'PATCH');delete info[r];vergeet();
-    job={r,sha,t0,t:Date.now()};localStorage.setItem(J,JSON.stringify(job));follow();
-  }catch(e){if(e.message!=='zip')bewaar(file);if(id===run)status(1,'Niet verstuurd','',e.message==='zip'?'De zip kon niet gelezen worden.':reden(+e.message||0))}}
-/* volgt op GitHub de publicatie van de pagina */
-async function follow(){
-  const{r,sha,t}=job,id=++run,n=NAMES[r];job.t0=job.t0||t;klok();
-  while(id===run){
-    status(2,n+' publiceren','Je mag Updater sluiten, GitHub werkt verder.');
-    try{
-      const p=(await api(r+'/actions/runs?head_sha='+sha)).workflow_runs.find(x=>x.name==='pages build and deployment');if(id!==run)return;
-      if(p&&p.status==='completed')return p.conclusion==='success'?status(3,n+' is bijgewerkt','Open de app om de nieuwe versie te zien.'):status(2,'Publiceren mislukt','','Bekijk de details op GitHub.');
-    }catch(e){if(+e.message===401)return status(2,'Status onbekend','',reden(401))}
-    if(Date.now()-t>300000)return status(2,'Duurt langer dan verwacht','','Bekijk de details op GitHub.');
-    await new Promise(k=>setTimeout(k,3000))}}
-$('save').onclick=()=>{const v=$('key').value.trim();if(v){localStorage.setItem(K,v);$('key').value='';show('pick')}};
-for(const b of $('apps').children)b.onclick=()=>kies(b.dataset.r);
-$('file').onclick=()=>{$('drop').classList.add('wacht')};$('file').oncancel=draw;
-$('file').onchange=e=>pick(e.target.files[0]);
-$('go').onclick=send;$('switch').onclick=()=>kies(warn.to);$('again').onclick=()=>{localStorage.removeItem(J);location.reload()};
-$('done').onclick=$('open').onclick=()=>location.href='https://gromitelgato.github.io/'+job.r+'/';
-$('log').onclick=()=>window.open('https://github.com/gromitelgato/'+job.r+'/actions','_blank','noopener');
-draw();try{job=JSON.parse(localStorage.getItem(J))}catch(e){}
-if(job&&job.sha&&Date.now()-job.t<300000&&localStorage.getItem(K))follow();else{job=null;show(localStorage.getItem(K)?'pick':'setup')}
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const icon=r=>r?`<img src="app-${r}.png" alt="">`:'<span class="q">?</span>';
+const tag=(c,t)=>`<span class="t ${c}">${t}</span>`,btn=(a,t,c='p',x='')=>`<button class="b ${c}" data-a="${a}" ${x}>${t}</button>`;
+const kaart=(r,titel,sub,rechts,i)=>`<button class="r" data-a="kaart" data-i="${i}">${icon(r)}<span class="n"><b>${esc(titel)}</b><small>${esc(sub)}</small></span>${rechts}</button>`;
+/* niet verstuurde zips blijven op het toestel tot ze verzonden of geannuleerd zijn */
+let opslag=Promise.resolve();
+const bewaar=()=>opslag=opslag.then(async()=>{const c=await caches.open('update-gedeeld');for(const k of await c.keys())await c.delete(k);
+  let i=0;for(const x of items)if(!x.sha&&x.state!=='ok')await c.put('zip-'+i++,new Response(x.file,{headers:{'x-naam':encodeURIComponent(x.file.name)}}))}).catch(()=>{});
+const dubbel=x=>x.app&&items.filter(y=>y.app===x.app).length>1;
+const blok=x=>!x.app||x.busy||dubbel(x)||!!(x.warn&&x.warn.block);
+function draw(){const m=$('m');let h='';
+  if(!localStorage.getItem(K))h=`<h1>Updater</h1><p>Plak hier eenmalig je GitHub-sleutel.</p><input id="key" type="password" autocomplete="off" aria-label="GitHub-sleutel">${btn('sleutel','Sleutel bewaren','p e')}`;
+  else if(screen==='start')h=`<h1>Updater</h1><p>Werk je apps bij in drie stappen: kiezen, controleren, uploaden.</p><div class="drop" data-a="kies" role="button" tabindex="0"><span>+</span><b>Kies update-zips</b><p>Eén of meerdere tegelijk</p></div>${btn('apps','Mijn apps','s')}`;
+  else if(screen==='apps')h=`<h1>Mijn apps</h1><p>Download de laatste zip of vernieuw een app. Je gegevens blijven staan.</p>`+APPS.map(r=>`<div class="c"><div class="r">${icon(r)}<span class="n"><b>${NAMES[r]}</b></span></div><div class="two"><a class="b s" href="https://github.com/gromitelgato/${r}/archive/refs/heads/main.zip">↓ Download zip</a>${btn('vers','↻ Vernieuwen','s',`data-r="${r}"`)}</div></div>`).join('')+`<p role="status">${esc(melding)}</p>`+btn('start','Terug naar start','s e');
+  else if(screen==='check'){const n=items.filter(blok).length,off=!navigator.onLine,twijfel=items.some(x=>x.warn);
+    h=`<p>Stap 2 van 3</p><h1>Controleer je updates</h1><p>${off?'Geen internet. Je zips blijven bewaard.':n?'Tik op een zip om de app te kiezen of de zip te verwijderen.':'Klopt alles? Tik op een zip om iets te wijzigen.'}</p>`+items.map((x,i)=>{
+      const t=x.busy?tag('busy','Controleren'):blok(x)?tag('warn',x.app?'Let op':'Kies app ›'):x.warn?tag('warn','Let op'):tag('ok','✓ Herkend');
+      const uitleg=dubbel(x)?'Twee zips voor dezelfde app. Verwijder er één.':x.warn?x.warn.text:'';
+      return `<div class="c">${kaart(x.app,x.app?NAMES[x.app]:'Welke app?',x.file.name,t,i)}${uitleg?`<p>${esc(uitleg)}</p>`:''}${open===i?`<div class="two">${APPS.map(r=>btn('app',NAMES[r],r===x.app?'p':'s',`data-r="${r}" data-i="${i}"`)).join('')}</div><div class="two">${btn('weg','Zip verwijderen','s',`data-i="${i}"`)}</div>`:''}</div>`}).join('')
+      +btn('send',off?'Geen internet':items.some(x=>x.busy)?'Zips controleren…':n?`Los eerst ${n} ${n===1?'zip':'zips'} op`:`${twijfel?'Toch uploaden':'Upload'} ${items.length} ${items.length===1?'app':'apps'}`,'p e',off||n?'disabled':'')+btn('start','Annuleren','s')}
+  else{const tot=items.length,ok=items.filter(x=>x.state==='ok').length,fout=items.filter(x=>x.state==='fout'),klaar=!sending&&ok+fout.length===tot,opnieuw=fout.filter(x=>x.file&&!x.sha);
+    const S={wacht:['wait','Wacht'],send:['busy','Bezig'],pub:['busy','Bezig'],ok:['ok','✓ Klaar'],fout:['err','! Mislukt']};
+    h=(klaar?`<h1>${ok} van ${tot} gelukt</h1><p>${fout.length?'Tik op een mislukte app voor de details op GitHub.':'Tik op een app om ze te openen.'}</p>`
+      :`<p>Stap 3 van 3</p><h1>Bezig met uploaden</h1><p>${ok} van ${tot} klaar. ${sending?'Laat de Updater open.':'Je mag de Updater sluiten.'}</p><div class="bar"><i style="width:${items.reduce((s,x)=>s+({send:.25,pub:.6,ok:1,fout:1}[x.state]||0),0)/tot*100}%"></i></div>`)
+      +items.map((x,i)=>`<div class="c">${kaart(x.app,NAMES[x.app],x.note||'',tag(...S[x.state]),i)}</div>`).join('')
+      +(klaar?(opnieuw.length?btn('retry',opnieuw.length===1?`Probeer ${NAMES[opnieuw[0].app]} opnieuw`:`Probeer ${opnieuw.length} apps opnieuw`,'p e'):'')+(items.some(x=>x.app==='updater'&&x.state==='ok')?btn('herlaad','Updater herladen',opnieuw.length?'s':'p e'):'')+btn('start','Terug naar start','s'+(opnieuw.length?'':' e')):'')}
+  m.innerHTML=h}
+async function detect(x){x.busy=true;x.warn=null;draw();
+  try{x.files=x.files||await unzip(x.file);if(!x.files.length)throw 0;
+    const data=await Promise.all(APPS.map(repo)),idx=x.files.find(f=>f.name==='index.html'),t=idx?titel(tekst(idx.data)):'';
+    const voor=APPS.find(a=>x.file.name.toLowerCase().replace(/^update-/,'').startsWith(a.toLowerCase()));
+    const score=data.map(d=>d?x.files.filter(f=>d.paden.has(f.name)).length:0),top=Math.max(...score);
+    const opTitel=t&&APPS.find((a,i)=>data[i]&&data[i].titel===t);
+    if(!x.zelf)x.app=opTitel||voor||(top&&score.filter(s=>s===top).length===1?APPS[score.indexOf(top)]:null);
+    const r=x.app,mij=APPS.indexOf(r),lijkt=a=>'Deze zip lijkt bij '+NAMES[a]+' te horen, niet bij '+NAMES[r]+'.';
+    if(r){if(t&&data[mij]&&data[mij].titel&&data[mij].titel!==t)x.warn={block:true,text:opTitel?lijkt(opTitel):'De pagina in deze zip hoort niet bij '+NAMES[r]+'.'};
+      else if(voor&&voor!==r)x.warn={text:lijkt(voor)};
+      else if(!opTitel&&data[mij]&&score[mij]<top)x.warn={text:lijkt(APPS[score.indexOf(top)])}}
+  }catch(e){x.warn={block:true,text:'De zip kon niet gelezen worden.'}}
+  x.busy=false;if(screen==='check')draw()}
+function pick(list){const f=[...list].filter(f=>/\.zip$/i.test(f.name));if(!f.length){if(list.length)alert('Dit is geen zipbestand.');return}
+  run++;localStorage.removeItem(J);items=f.map(file=>({file}));open=-1;screen='check';bewaar();items.forEach(detect);draw()}
+const bewaarJob=()=>localStorage.setItem(J,JSON.stringify({t:Date.now(),items:items.filter(x=>x.sha).map(x=>({app:x.app,sha:x.sha,state:x.state,note:x.note}))}));
+async function send(){if(sending)return;sending=true;screen='run';
+  /* de Updater zelf altijd als laatste */
+  items.sort((a,b)=>(a.app==='updater')-(b.app==='updater'));
+  items.forEach(x=>{if(x.state!=='ok'&&!x.sha){x.state='wacht';x.note='Wacht op zijn beurt'}});draw();await bewaar();
+  for(const x of items){if(x.state!=='wacht')continue;const r=x.app;x.state='send';x.note='Wordt verstuurd…';draw();
+    try{const list=await unzip(x.file);
+      const h=(await gh(r+'/git/ref/heads/main')).object.sha,base=(await gh(r+'/git/commits/'+h)).tree.sha,tree=[];
+      for(const f of list)tree.push({path:f.name,mode:'100644',type:'blob',sha:(await gh(r+'/git/blobs',{content:b64(f.data),encoding:'base64'})).sha});
+      const t=(await gh(r+'/git/trees',{base_tree:base,tree})).sha;
+      if(t===base){x.state='ok';x.note='Was al bijgewerkt'}
+      else{const sha=(await gh(r+'/git/commits',{message:'Update via telefoon',tree:t,parents:[h]})).sha;
+        await gh(r+'/git/refs/heads/main',{sha},'PATCH');delete info[r];x.sha=sha;x.t=Date.now();x.state='pub';x.note='Wordt gepubliceerd…';bewaarJob()}
+    }catch(e){x.state='fout';x.note=reden(+e.message||0)}
+    await bewaar();draw()}
+  sending=false;draw();follow()}
+/* volgt op GitHub de publicatie van elke verstuurde app */
+async function follow(){const id=++run,start=Date.now();
+  while(id===run&&items.some(x=>x.state==='pub')){
+    for(const x of items.filter(x=>x.state==='pub')){
+      try{const p=(await api(x.app+'/actions/runs?head_sha='+x.sha)).workflow_runs.find(w=>w.name==='pages build and deployment');
+        if(p&&p.status==='completed'){const goed=p.conclusion==='success';x.state=goed?'ok':'fout';x.note=goed?'Bijgewerkt':'Publiceren mislukt'}}
+      catch(e){if(+e.message===401){x.state='fout';x.note=reden(401)}}
+      if(x.state==='pub'&&Date.now()-start>300000){x.state='fout';x.note='Duurt langer dan verwacht'}}
+    if(id!==run)return;bewaarJob();if(screen==='run')draw();
+    if(items.some(x=>x.state==='pub'))await new Promise(k=>setTimeout(k,3000))}}
+async function vernieuw(r){if(!navigator.onLine)melding='Geen internet. Vernieuwen kan alleen online.';
+  else try{for(const k of await caches.keys())if(k.startsWith(CACHES[r]))await caches.delete(k);
+    const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration('/'+r+'/');if(reg)await reg.update().catch(()=>{});
+    melding=NAMES[r]+' is vernieuwd. Sluit de app en open ze opnieuw.'}catch(e){melding='Vernieuwen is niet gelukt. Probeer opnieuw.'}
+  draw()}
+const naarStart=()=>{run++;items=[];localStorage.removeItem(J);bewaar();screen='start';melding='';$('file').value='';draw()};
+const DOE={sleutel:()=>{const v=$('key').value.trim();if(v){localStorage.setItem(K,v);draw()}},kies:()=>$('file').click(),apps:()=>{screen='apps';melding='';draw()},start:naarStart,
+  vers:d=>vernieuw(d.r),send,retry:()=>{items.forEach(x=>{if(x.state==='fout'&&!x.sha)x.state=''});send()},herlaad:()=>{localStorage.removeItem(J);location.reload()},
+  app:d=>{const x=items[d.i];x.app=d.r;x.zelf=true;open=-1;detect(x)},weg:d=>{items.splice(d.i,1);open=-1;if(!items.length)return naarStart();bewaar();draw()},
+  kaart:d=>{const i=+d.i,x=items[i];if(screen==='check'){open=open===i?-1:i;draw()}else if(x.state==='ok')location.href='https://gromitelgato.github.io/'+x.app+'/';else if(x.state==='fout')window.open('https://github.com/gromitelgato/'+x.app+'/actions','_blank','noopener')}};
+$('m').onclick=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)DOE[b.dataset.a](b.dataset)};
+$('m').onkeydown=e=>{if(e.target.dataset.a==='kies'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();DOE.kies()}};
+$('file').onchange=e=>pick(e.target.files);
+addEventListener('online',()=>{if(screen==='check'){items.forEach(detect)}draw()});addEventListener('offline',draw);
+draw();
 navigator.serviceWorker&&navigator.serviceWorker.register('sw.js');
-(async()=>{const c=await caches.open('update-gedeeld'),r=await c.match('zip');if(!r)return;
-  const oud=r.headers.get('x-bewaard');if(oud&&job)return;
-  const f=new File([await r.blob()],decodeURIComponent(r.headers.get('x-naam')));home();pick(f)})();
-/* verbinding terug: alsnog controleren bij welke app de zip hoort (uploaden doe je zelf) */
-addEventListener('online',()=>{if(file&&!$('pick').hidden)check(!app)});addEventListener('offline',draw);
-if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+(async()=>{const c=await caches.open('update-gedeeld'),f=[];
+  for(const k of await c.keys()){const r=await c.match(k);f.push(new File([await r.blob()],decodeURIComponent(r.headers.get('x-naam'))))}
+  if(f.length)return pick(f);
+  let j;try{j=JSON.parse(localStorage.getItem(J))}catch(e){}
+  if(j&&j.items&&j.items.length&&Date.now()-j.t<300000&&localStorage.getItem(K)){items=j.items;screen='run';draw();follow()}})();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 </script></body></html>
