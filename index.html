@@ -19,8 +19,8 @@ input[type=password]{border:1.5px solid #3a4252;border-radius:16px;min-height:56
 .hou{background:#431a1e linear-gradient(#b4232f,#b4232f) left/0 100% no-repeat;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.hou.aan{background-size:100% 100%;transition:background-size 2s linear}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 Inter,system-ui,sans-serif;color:#aab2c0;max-height:40svh;overflow:auto}</style></head><body><main id="m"></main>
 <input id="file" type="file" accept=".zip,application/zip" multiple hidden>
 <script>
-const $=id=>document.getElementById(id),K='updateKey',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'Updater'},APPS=Object.keys(NAMES);
-const CACHES={BudgetBook:'budget-static-',Weekmenu:'weekmenu-','w-sync':'garmin-sync-',updater:'updater-shell-'};
+const $=id=>document.getElementById(id),K='updateKey',J='updateJob',NAMES={BudgetBook:'BudgetBook',Weekmenu:'Weekmenu','w-sync':'W-Sync',updater:'Updater',meenemen:'Meenemen'},APPS=Object.keys(NAMES);
+const CACHES={BudgetBook:'budget-static-',Weekmenu:'weekmenu-','w-sync':'garmin-sync-',updater:'updater-shell-',meenemen:'meenemen-'};
 let items=[],screen='start',open=-1,sending=false,run=0,melding='';
 const tekst=b=>new TextDecoder().decode(b),info={};
 const repo=r=>info[r]||(info[r]=(async()=>{const t=await api(r+'/git/trees/main?recursive=1'),c=await api(r+'/contents/index.html');
@@ -39,7 +39,7 @@ const titel=t=>(t.match(/<title>[^<]*/)||[''])[0].toLowerCase();
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 /* iconen komen uit het manifest van elke app zelf; de kopie in de Updater is alleen reserve */
-const MANIFEST={BudgetBook:'manifest.json',Weekmenu:'manifest.webmanifest','w-sync':'manifest.webmanifest',updater:'manifest.json'};
+const MANIFEST={BudgetBook:'manifest.json',Weekmenu:'manifest.webmanifest','w-sync':'manifest.webmanifest',updater:'manifest.json',meenemen:'manifest.json'};
 let iconen={};try{iconen=JSON.parse(localStorage.getItem('updateIconen'))||{}}catch(e){}
 const icon=r=>r?`<img src="${esc(iconen[r]||'app-'+r+'.png')}" data-reserve="app-${r}.png" alt="">`:'<span class="q">?</span>';
 async function haalIcoon(r){try{const basis=new URL('/'+r+'/',location.href),res=await fetch(new URL(MANIFEST[r],basis),{cache:'no-cache'});if(!res.ok)return;

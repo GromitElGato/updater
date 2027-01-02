@@ -15,7 +15,9 @@ Lees dit voor je aan mijn apps werkt. Ik voeg de recente zip van de app toe. Ver
 | Weekmenu | Weekmenu | `CACHE` in sw.js, `?v=` van het manifest in index.html | blauw |
 | W-Sync | w-sync | `CACHE` in sw.js, `?v=` van het manifest in index.html | oranje |
 | Updater | updater | `CACHE` in sw.js | zwart plusje op wit |
+| Meenemen | meenemen | `CACHE` in sw.js | blauw met wit vinkje |
 
+- Meenemen is licht van stijl; lijsten staan in localStorage (`meenemen`). De startlijst in index.html geldt alleen bij een eerste gebruik: verander de opslagvorm niet zonder omzetting.
 - BudgetBook heeft tests: `node --test tests/*.test.js` (114 geslaagd op 2 januari 2027).
 - BudgetBook, Weekmenu en W-Sync hebben een workflow die `update*.zip` uitpakt. De `<title>` van index.html mag niet wijzigen.
 - Weekmenu, W-Sync en BudgetBook hebben ook een Apps Script (Code.gs of server/Code.gs). Een zip publiceert dat niet in Google.
