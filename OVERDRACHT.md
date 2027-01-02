@@ -17,7 +17,9 @@ Lees dit voor je aan mijn apps werkt. Ik voeg de recente zip van de app toe. Ver
 | Updater | updater | `CACHE` in sw.js | zwart plusje op wit |
 | Meenemen | meenemen | `CACHE` in sw.js | blauw met wit vinkje |
 
-- Meenemen is licht van stijl; lijsten staan in localStorage (`meenemen`). De startlijst in index.html geldt alleen bij een eerste gebruik: verander de opslagvorm niet zonder omzetting.
+- Meenemen is licht van stijl: grijze achtergrond (#c9ced8), witte vakken, kleurbalk per lijst.
+- Meenemen bewaart in localStorage (`meenemen`, vorm `{v:2, lijsten:[]}`); de vorige vorm staat eenmalig in `meenemen-oud`. Verander de opslagvorm niet zonder omzetting. De startlijsten in index.html gelden alleen bij een eerste gebruik.
+- Meenemen zet na elke wijziging een kopie in de privé-repo `meenemen-data` (meenemen.json), met de sleutel van de Updater (`updateKey`).
 - BudgetBook heeft tests: `node --test tests/*.test.js` (114 geslaagd op 2 januari 2027).
 - BudgetBook, Weekmenu en W-Sync hebben een workflow die `update*.zip` uitpakt. De `<title>` van index.html mag niet wijzigen.
 - Weekmenu, W-Sync en BudgetBook hebben ook een Apps Script (Code.gs of server/Code.gs). Een zip publiceert dat niet in Google.
@@ -32,5 +34,5 @@ Alles zit in index.html en sw.js.
 - De GitHub-sleutel staat in localStorage (`updateKey`). Niet-verzonden zips staan in cache `update-gedeeld`: nooit wissen bij het vernieuwen.
 
 ## Nog te doen
-- Testen op de telefoon met echte GitHub (tot nu toe alleen met een nagebootste GitHub).
-- Sleutel controleren: fine-grained, alleen deze vier repo's, met vervaldatum.
+- Testen op de telefoon met echte GitHub (tot nu toe alleen met een nagebootste GitHub), ook de kopie van Meenemen.
+- Sleutel controleren: fine-grained, alleen de vijf app-repo's en `meenemen-data`, met vervaldatum.
