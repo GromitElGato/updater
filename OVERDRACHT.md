@@ -17,6 +17,7 @@ Lees dit voor je aan mijn apps werkt. Ik voeg de recente zip van de app toe. Ver
 | Updater | updater | `CACHE` in sw.js | zwart plusje op wit |
 | Meenemen | meenemen | `CACHE` in sw.js | mint met paars vinkje |
 
+- Meenemen heet in de app en op het startscherm “Lijstjes”. Repo, opslag en `<title>` blijven Meenemen, want de Updater herkent de app aan de titel.
 - Meenemen is licht van stijl: grijze achtergrond (#c9ced8), witte vakken, kleurbalk per lijst.
 - Meenemen bewaart in localStorage (`meenemen`, vorm `{v:2, lijsten:[]}`); de vorige vorm staat eenmalig in `meenemen-oud`. Verander de opslagvorm niet zonder omzetting. De startlijsten in index.html gelden alleen bij een eerste gebruik.
 - Meenemen zet na elke wijziging een kopie in de privé-repo `meenemen-data` (meenemen.json), met de sleutel van de Updater (`updateKey`).
